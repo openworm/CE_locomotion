@@ -54,6 +54,14 @@ def _json_value(obj, default=None):
     return obj
 
 
+def _balanced_legend_columns(item_count, max_columns=6):
+    """Return a column count that balances a multi-row legend."""
+    if item_count <= 0:
+        return 1
+    row_count = int(math.ceil(float(item_count) / max_columns))
+    return int(math.ceil(float(item_count) / row_count))
+
+
 def _get_muscle_count(network_json_data):
     worm = network_json_data.get("worm")
     if isinstance(worm, dict):
@@ -1510,7 +1518,7 @@ def plot_selected_activity(
         if not show_y_tick_labels:
             trace_ax.tick_params(axis="y", labelleft=False)
         if show_legend:
-            legend_ncols = max(1, min(6, len(selected_cells)))
+            legend_ncols = _balanced_legend_columns(len(selected_cells))
             trace_ax.legend(
                 loc="lower right",
                 bbox_to_anchor=(1.0, 1.01),
