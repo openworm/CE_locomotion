@@ -726,8 +726,13 @@ def plot_json_table(
     fixed_row_height=False,
     column_width=1.45,
     hide_messages=False,
+    skip_lines=0,
 ):
-    """Return a tabular flattened view of one section of a JSON configuration."""
+    """Return a tabular flattened view of one section of a JSON configuration.
+
+    ``skip_lines`` omits that many initial data rows and adds a continuation
+    row at the top of the table.
+    """
     from matplotlib.patches import Rectangle
 
     if json_data is None:
@@ -744,6 +749,12 @@ def plot_json_table(
         not isinstance(max_lines, (int, np.integer)) or max_lines <= 0
     ):
         raise ValueError("max_lines must be a positive integer or None")
+    if (
+        isinstance(skip_lines, (bool, np.bool_))
+        or not isinstance(skip_lines, (int, np.integer))
+        or skip_lines < 0
+    ):
+        raise ValueError("skip_lines must be a non-negative integer")
     if row_height <= 0:
         raise ValueError("row_height must be positive")
 
@@ -839,6 +850,19 @@ def plot_json_table(
     if not rows:
         raise ValueError("No JSON values were found for the selected section")
 
+    if skip_lines >= len(rows):
+        raise ValueError(
+            "skip_lines must be less than the number of JSON rows ({})".format(
+                len(rows)
+            )
+        )
+
+    top_was_truncated = skip_lines > 0
+    rows = rows[skip_lines:]
+    table_was_truncated = max_lines is not None and len(rows) > max_lines
+    if table_was_truncated:
+        rows = rows[:max_lines]
+
     display_rows = []
     previous_path = None
     for path, value in rows:
@@ -853,9 +877,10 @@ def plot_json_table(
         display_rows.append(([""] * shared_prefix + path[shared_prefix:], value))
         previous_path = path
 
-    table_was_truncated = max_lines is not None and len(display_rows) > max_lines
+    if top_was_truncated:
+        display_rows.insert(0, (None, None))
     if table_was_truncated:
-        display_rows = display_rows[:max_lines] + [(None, None)]
+        display_rows.append((None, None))
 
     max_depth = max(
         len(path_cells) for path_cells, _value in display_rows if path_cells is not None
@@ -1060,8 +1085,13 @@ def plot_json_table_columns(
     fixed_row_height=False,
     column_width=1.45,
     hide_messages=False,
+    skip_lines=0,
 ):
-    """Return a table-style figure showing the first n key columns of a JSON section."""
+    """Return a table-style figure showing the first n key columns of a JSON section.
+
+    ``skip_lines`` omits that many initial data rows and adds a continuation
+    row at the top of the table.
+    """
     from matplotlib.font_manager import FontProperties
     from matplotlib.patches import Rectangle
     from matplotlib.textpath import TextPath
@@ -1082,6 +1112,12 @@ def plot_json_table_columns(
         not isinstance(max_lines, (int, np.integer)) or max_lines <= 0
     ):
         raise ValueError("max_lines must be a positive integer or None")
+    if (
+        isinstance(skip_lines, (bool, np.bool_))
+        or not isinstance(skip_lines, (int, np.integer))
+        or skip_lines < 0
+    ):
+        raise ValueError("skip_lines must be a non-negative integer")
     if row_height <= 0:
         raise ValueError("row_height must be positive")
 
@@ -1173,6 +1209,15 @@ def plot_json_table_columns(
             continue
         seen_rows.add(row)
         rows.append(list(row))
+    if skip_lines >= len(rows):
+        raise ValueError(
+            "skip_lines must be less than the number of JSON rows ({})".format(
+                len(rows)
+            )
+        )
+
+    top_was_truncated = skip_lines > 0
+    rows = rows[skip_lines:]
     table_was_truncated = max_lines is not None and len(rows) > max_lines
     if table_was_truncated:
         rows = rows[:max_lines]
@@ -1193,6 +1238,8 @@ def plot_json_table_columns(
         display_rows.append([""] * shared_prefix + row[shared_prefix:])
         previous_row = row
 
+    if top_was_truncated:
+        display_rows.insert(0, None)
     if table_was_truncated:
         display_rows.append(None)
 
