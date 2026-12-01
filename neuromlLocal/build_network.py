@@ -177,7 +177,15 @@ def run(a=None, **kwargs):
     population_structure = a.population_structure
 
     network_json_data = utils.getJsonFile(a.json_file)
-    output_folder_name = a.output_folder
+    output_folder_name = os.path.abspath(a.output_folder)
+    os.makedirs(output_folder_name, exist_ok=True)
+    resource_dir = os.path.dirname(os.path.realpath(__file__))
+
+    def copy_resource(filename):
+        source = os.path.join(resource_dir, filename)
+        destination = os.path.join(output_folder_name, filename)
+        if os.path.realpath(source) != os.path.realpath(destination):
+            shutil.copyfile(source, destination)
 
     chemical_weights = utils.getNervousSystemConnections(network_json_data, "chemical")
     electrical_weights = utils.getNervousSystemConnections(
@@ -227,10 +235,7 @@ def run(a=None, **kwargs):
     # pop_cell_names = utils.getPopNames(network_json_data)
     popSizes = utils.getPopSizes(cell_names, pop_cell_names)
 
-    cur_wkd_dir = os.getcwd()
-    this_file_dir = os.path.dirname(
-        os.path.realpath(__file__)
-    )  # location of this file!
+    this_file_dir = output_folder_name
 
     cell_Id_file_name = this_file_dir + "/cell_Ids.json"
     utils.makeCellIdJson(
@@ -276,6 +281,8 @@ def run(a=None, **kwargs):
         xml_cell_filenames = default_dict["XML cell file"]
         cells_filename = default_dict["XML cells file"]
         cells_filepath = this_file_dir + "/" + cells_filename
+        for xml_cell_filename in xml_cell_filenames:
+            copy_resource(xml_cell_filename)
         if "timestep" in default_dict["default parameters"]:
             evolution_parameters = get_evolution_parameters(network_json_data)
             if isinstance(default_dict["default parameters"]["timestep"], dict):
@@ -299,30 +306,16 @@ def run(a=None, **kwargs):
         xml_cell_filenames = ["cell_syn_W2D.xml"]
         cells_filename = "cell_syn_W2D_cells.xml"
         cells_filepath = this_file_dir + "/" + cells_filename
+        copy_resource("cell_syn_W2D.xml")
         utils.makeCellXml(network_json_data, cells_filepath)
 
     if doMuscles:
         muscX_filename = "musc_W2D_cells.xml"
         muscX_filepath = this_file_dir + "/" + muscX_filename
+        copy_resource("musc_W2D.xml")
         utils.makeMuscCellXml(
             network_json_data, muscX_filepath, vNMJ_cellnames + dNMJ_cellnames
         )
-
-    # copy from current working directory to neuromLocal and output folder
-    if not output_folder_name == this_file_dir:
-        shutil.copyfile(cell_Id_file_name, output_folder_name + "/cell_Ids.json")
-        for xml_cell_filename in xml_cell_filenames:
-            shutil.copyfile(
-                this_file_dir + "/" + xml_cell_filename,
-                output_folder_name + "/" + xml_cell_filename,
-            )
-        if doMuscles:
-            shutil.copyfile(
-                this_file_dir + "/musc_W2D.xml", output_folder_name + "/musc_W2D.xml"
-            )
-        shutil.copyfile(cells_filepath, output_folder_name + "/" + cells_filename)
-        if doMuscles:
-            shutil.copyfile(muscX_filepath, output_folder_name + "/" + muscX_filename)
 
     """ if not cur_wkd_dir == this_file_dir:
         shutil.copyfile(cell_Id_file_name, "cell_Ids.json")
@@ -665,17 +658,6 @@ def run(a=None, **kwargs):
         )
     finally:
         os.chdir(cwd_before_graph)
-    if not output_folder_name == cur_wkd_dir:
-        shutil.copyfile(
-            this_file_dir + "/Worm2DNet.gv", output_folder_name + "/Worm2DNet.gv"
-        )
-        shutil.copyfile(
-            this_file_dir + "/Worm2DNet.gv.png",
-            output_folder_name + "/Worm2DNet.gv.png",
-        )
-    if not output_folder_name == this_file_dir:
-        shutil.copyfile(nml_file, output_folder_name + "/Worm2D.net.nml")
-
     if add_MH:
         handler = MatrixHandler(
             level=1,
