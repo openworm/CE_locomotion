@@ -384,7 +384,11 @@ void EvoBase::setFromCPT2(int vsize_, bool allowPreviousEvolutionFiles)
       //  cout << "set from cpt " << filename_ << endl; 
         {TSearch * stest = new TSearch(1);
         stest->cptfilename = filename_;
-        stest->ReadCheckpointFile(contEvol);
+        // This first read only probes checkpoint compatibility. Restoring the
+        // process-wide RNG here would affect a fresh search when the vector
+        // size does not match. The accepted checkpoint is read again below,
+        // where contEvol controls restoration of its global RNG state.
+        stest->ReadCheckpointFile(false);
         const int testVsize = stest->VectorSize();
         delete stest;
         if (vsize_ > 0 && testVsize!=vsize_) return;
