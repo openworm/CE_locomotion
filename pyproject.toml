@@ -56,6 +56,7 @@ sdist.include = [
     "src/worm2d/__init__.py",
     "src/worm2d/cli.py",
     "src/worm2d/helper_funcs.py",
+    "src/worm2d/F2_fig_behavior.py",
     "src/worm2d/json_utils.py",
     "src/worm2d/load_data.py",
     "src/worm2d/native.py",

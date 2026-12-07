@@ -131,6 +131,18 @@ EVOLUTION_PARAMETER_ALIASES = {
 }
 
 
+def _configure_nml_environment(env, nml_workdir):
+    """Expose the installed NeuroML bridge to the embedded interpreter."""
+    env["WORM2D_NML_WORKDIR"] = os.path.abspath(nml_workdir)
+    nml_module_dir = os.path.dirname(os.path.realpath(utils.__file__))
+    python_path = env.get("PYTHONPATH")
+    env["PYTHONPATH"] = (
+        nml_module_dir
+        if not python_path
+        else nml_module_dir + os.pathsep + python_path
+    )
+
+
 def normalize_evolution_generation_fields(evolution_data):
     """Use maxGens for a run limit while accepting legacy input names."""
     if "maxGens" not in evolution_data:
@@ -1391,7 +1403,7 @@ def run(a=None, **kwargs):
         env.setdefault("NEURON_MODULE_OPTIONS", "-nogui")
         if do_nml:
             nml_workdir = a.inputFolderName or a.outputFolderName
-            env["WORM2D_NML_WORKDIR"] = os.path.abspath(nml_workdir)
+            _configure_nml_environment(env, nml_workdir)
         result = subprocess.run(cmd, capture_output=True, text=True, env=env)
         if result.stdout:
             print(result.stdout)
