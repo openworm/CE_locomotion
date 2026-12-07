@@ -1,6 +1,7 @@
 import matplotlib.pylab as plt
 import matplotlib.gridspec as gridspec
 import numpy as np
+
 try:
     from worm2d import helper_funcs as hf
 except ModuleNotFoundError:

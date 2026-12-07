@@ -3587,9 +3587,7 @@ def plot_cell_connections(
         nmj = network_json_data.get(nmj_key)
         if not isinstance(nmj, dict):
             continue
-        nmj_parameter_highlight = object_evotags(
-            object_without_keys(nmj, {"weights"})
-        )
+        nmj_parameter_highlight = object_evotags(object_without_keys(nmj, {"weights"}))
         weights = nmj.get("weights", {}).get("value", [])
         if weights is None:
             continue
@@ -4912,20 +4910,14 @@ def getEvolTrans(evol_data):
 def _get_evolution_summary_data(evol_data, avlentop):
     evol_data_full_diff0 = safe_percent_change_from_initial(evol_data)
     evol_data_full_diff = signed_log_change_from_initial(evol_data)
-    evol_data_signed_log_abs_change = signed_log_one_plus_change_from_initial(
-        evol_data
-    )
+    evol_data_signed_log_abs_change = signed_log_one_plus_change_from_initial(evol_data)
     evol_data_signed_log_prop_change = (
         signed_log_one_plus_proportional_change_from_initial(evol_data)
     )
 
-    evol_data_full_diff0 = getAvData_1(
-        evol_data_full_diff0, avlentop=avlentop
-    )
+    evol_data_full_diff0 = getAvData_1(evol_data_full_diff0, avlentop=avlentop)
     evol_data_full_diff0 = evol_data_full_diff0[-1] - evol_data_full_diff0[0]
-    evol_data_full_diff = getAvData_1(
-        evol_data_full_diff, avlentop=avlentop
-    )[-1]
+    evol_data_full_diff = getAvData_1(evol_data_full_diff, avlentop=avlentop)[-1]
     evol_data_signed_log_abs_change = getAvData_1(
         evol_data_signed_log_abs_change, avlentop=avlentop
     )[-1]
@@ -4933,9 +4925,7 @@ def _get_evolution_summary_data(evol_data, avlentop):
         evol_data_signed_log_prop_change, avlentop=avlentop
     )[-1]
 
-    evol_data_log = getAvData_1(
-        signed_log_one_plus(evol_data), avlentop=avlentop
-    )
+    evol_data_log = getAvData_1(signed_log_one_plus(evol_data), avlentop=avlentop)
     evol_data_av = getAvData_1(evol_data, avlentop=avlentop)
 
     evol_data_dict = {
@@ -5235,9 +5225,7 @@ def _validate_generation_range(generation_range):
             isinstance(value, bool)
             or not isinstance(value, (int, float, np.integer, np.floating))
         ):
-            raise TypeError(
-                "generation_range {} must be a number or None".format(name)
-            )
+            raise TypeError("generation_range {} must be a number or None".format(name))
     if start is not None and end is not None and end < start:
         raise ValueError("generation_range end must not be less than start")
     return (start, end)
@@ -5253,9 +5241,7 @@ def _generation_mask(generation_indices, generation_range):
         if end is not None:
             mask &= generation_indices <= end
     if not np.any(mask):
-        raise ValueError(
-            "generation_range does not overlap the available generations"
-        )
+        raise ValueError("generation_range does not overlap the available generations")
     return mask
 
 

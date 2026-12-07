@@ -167,9 +167,7 @@ def _normalise_input_switcher_patterns(input_switcher):
         for pattern_name, values in patterns.items():
             _input_switcher_id(pattern_name)
             if not isinstance(values, dict):
-                raise TypeError(
-                    "Each input-switcher pattern must be a dictionary"
-                )
+                raise TypeError("Each input-switcher pattern must be a dictionary")
             for input_name, value in values.items():
                 _driving_input_id(input_name)
                 if (
@@ -177,9 +175,7 @@ def _normalise_input_switcher_patterns(input_switcher):
                     or not isinstance(value, (int, float))
                     or not math.isfinite(value)
                 ):
-                    raise ValueError(
-                        "Each input-switcher pattern value must be finite"
-                    )
+                    raise ValueError("Each input-switcher pattern value must be finite")
         order_object = input_switcher.get("pattern_order")
         if order_object is None:
             input_switcher["pattern_order"] = {"value": list(patterns)}
@@ -211,9 +207,7 @@ def _normalise_input_switcher_patterns(input_switcher):
             for pattern in entries
             if isinstance(pattern, dict)
             for value_entry in (
-                pattern.get("value")
-                if isinstance(pattern.get("value"), list)
-                else []
+                pattern.get("value") if isinstance(pattern.get("value"), list) else []
             )
         )
         patterns = {}
@@ -250,9 +244,7 @@ def _normalise_input_switcher_patterns(input_switcher):
                     or not isinstance(value, (int, float))
                     or not math.isfinite(value)
                 ):
-                    raise ValueError(
-                        "Each input-switcher pattern value must be finite"
-                    )
+                    raise ValueError("Each input-switcher pattern value must be finite")
                 pattern_values[input_id] = float(value)
             patterns[pattern_id] = pattern_values
 
@@ -3408,12 +3400,10 @@ def add_electrical_connection(
         if not isinstance(connection, dict):
             raise TypeError("Each electrical connection must be a dictionary")
         direct_match = (
-            connection.get("from") == first_cell
-            and connection.get("to") == second_cell
+            connection.get("from") == first_cell and connection.get("to") == second_cell
         )
         reverse_match = (
-            connection.get("from") == second_cell
-            and connection.get("to") == first_cell
+            connection.get("from") == second_cell and connection.get("to") == first_cell
         )
         if direct_match or reverse_match:
             return result

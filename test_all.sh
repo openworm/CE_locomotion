@@ -23,18 +23,16 @@ make -C legacy/co -j4 main
 make -C legacy/net21 clean
 make -C legacy/net21 -j4 main
 
+ruff format \
+    src/worm2d \
+    run_main.py helper_funcs.py load_data.py W2Djson_utils.py F2_fig_behavior.py \
+    run*.py test*.py \
+    tests/test*.py
 ruff check \
     src/worm2d \
     run_main.py helper_funcs.py load_data.py W2Djson_utils.py F2_fig_behavior.py \
-    testW2D18.py testW2D18gen.py testW2DSR18.py testW2DSR18E.py \
-    testW2D18genE.py testW2DSR18srm.py run_izq_sims_W2D21.py \
-    testW2D21.py testW2D21E.py testW2DSRE21.py testW2DSR21.py \
-    testW2DCE.py testW2DCEs.py testW2DSR.py testW2DSRE.py testW2DCEE.py \
-    testW2DCEFR.py testW2DCEFRv2.py testW2DSRFR.py \
-    testW2DCEanm.py testW2DCEanm2.py testCOW2DSR2.py testW2D18L.py \
-    testW2DSRFRswitch.py run_osc_sim.py run_osc_sim_21.py \
-    run_osc_sim_21all.py testW2DCO.py testW2DCEa.py \
-    test.py test2018.py testCO.py test2021.py
+    run*.py test*.py \
+    tests/test*.py
 
 if [[ $quick_test -eq 1 ]]; then
     exit 0
