@@ -87,14 +87,9 @@ def _get_muscle_count(json_data):
 
 def get_worm2d_version():
     """Return the installed Worm2D package version."""
-    try:
-        from importlib.metadata import version
+    from . import __version__
 
-        return "v" + version("worm2d")
-    except Exception:
-        from . import __version__
-
-        return "v" + __version__
+    return "v" + __version__
 
 
 def short_repr(x, max_len=80):
