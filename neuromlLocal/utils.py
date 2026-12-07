@@ -558,12 +558,16 @@ def build_namespace(DEFAULTS={}, a=None, **kwargs):
     return a
 
 
-def getCellIdDicts():
+def getCellIdDicts(directory=None):
     print("calling set_up_from_json")
 
     import json
 
-    dir_path = os.path.dirname(os.path.realpath(__file__))
+    dir_path = (
+        os.path.abspath(directory)
+        if directory is not None
+        else os.path.dirname(os.path.realpath(__file__))
+    )
     cwd = os.getcwd()
     print("file directory ", dir_path, " current directory ", cwd)
 

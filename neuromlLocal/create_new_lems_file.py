@@ -8,12 +8,10 @@ from pyneuroml.lems import LEMSSimulation
 
 # from pyneuroml.lems import generate_lems_file_for_neuroml
 import os
-import glob
 
 # import sys
 import pprint
 from pyneuroml.runners import run_jneuroml  # ,run_lems_with_jneuroml_neuron
-import shutil
 
 from . import utils
 import matplotlib
@@ -33,10 +31,10 @@ def run_main(args=None):
 def run(a=None, **kwargs):
     a = utils.build_namespace(utils.DEFAULTS, a, **kwargs)
 
-    NSIds, VMIds, DMIds = utils.getCellIdDicts()
-
     network_json_data = utils.getJsonFile(a.json_file)
-    output_folder_name = a.output_folder
+    output_folder_name = os.path.abspath(a.output_folder)
+    os.makedirs(output_folder_name, exist_ok=True)
+    NSIds, VMIds, DMIds = utils.getCellIdDicts(output_folder_name)
     model_name = utils.getMainModelName(network_json_data)
 
     if model_name is not None:
@@ -220,27 +218,8 @@ def run(a=None, **kwargs):
         exit_on_fail=exit_on_fail,
     )
 
-    this_file_dir = os.path.dirname(os.path.realpath(__file__))
-    generated_files = glob.glob(output_folder_name + "/*.mod")
-    generated_files.append(output_folder_name + "/LEMS_Worm2D_nrn.py")
-    generated_files.append(output_folder_name + "/LEMS_Worm2D.xml")
-    for generated_file in generated_files:
-        if os.path.isfile(generated_file):
-            shutil.copyfile(
-                generated_file,
-                this_file_dir + "/" + os.path.basename(generated_file),
-            )
-
-    # run_lems_with_jneuroml_neuron(file_name_1, only_generate_scripts = True)
-
-    if (
-        not cur_wkd_dir == output_folder_name
-        and os.path.isfile("LEMS_Worm2D_nrn.py")
-        and not os.path.isfile(output_folder_name + "/LEMS_Worm2D_nrn.py")
-    ):
-        shutil.copyfile(
-            "LEMS_Worm2D_nrn.py", output_folder_name + "/LEMS_Worm2D_nrn.py"
-        )
+    # Generated LEMS, Python and MOD files intentionally remain in the writable
+    # output folder. Installed package directories may be read-only.
 
 
 if __name__ == "__main__":

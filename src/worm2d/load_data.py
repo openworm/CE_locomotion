@@ -54,6 +54,14 @@ def _json_value(obj, default=None):
     return obj
 
 
+def _balanced_legend_columns(item_count, max_columns=6):
+    """Return a column count that balances a multi-row legend."""
+    if item_count <= 0:
+        return 1
+    row_count = int(math.ceil(float(item_count) / max_columns))
+    return int(math.ceil(float(item_count) / row_count))
+
+
 def _get_muscle_count(network_json_data):
     worm = network_json_data.get("worm")
     if isinstance(worm, dict):
@@ -718,8 +726,13 @@ def plot_json_table(
     fixed_row_height=False,
     column_width=1.45,
     hide_messages=False,
+    skip_lines=0,
 ):
-    """Return a tabular flattened view of one section of a JSON configuration."""
+    """Return a tabular flattened view of one section of a JSON configuration.
+
+    ``skip_lines`` omits that many initial data rows and adds a continuation
+    row at the top of the table.
+    """
     from matplotlib.patches import Rectangle
 
     if json_data is None:
@@ -736,6 +749,12 @@ def plot_json_table(
         not isinstance(max_lines, (int, np.integer)) or max_lines <= 0
     ):
         raise ValueError("max_lines must be a positive integer or None")
+    if (
+        isinstance(skip_lines, (bool, np.bool_))
+        or not isinstance(skip_lines, (int, np.integer))
+        or skip_lines < 0
+    ):
+        raise ValueError("skip_lines must be a non-negative integer")
     if row_height <= 0:
         raise ValueError("row_height must be positive")
 
@@ -831,6 +850,19 @@ def plot_json_table(
     if not rows:
         raise ValueError("No JSON values were found for the selected section")
 
+    if skip_lines >= len(rows):
+        raise ValueError(
+            "skip_lines must be less than the number of JSON rows ({})".format(
+                len(rows)
+            )
+        )
+
+    top_was_truncated = skip_lines > 0
+    rows = rows[skip_lines:]
+    table_was_truncated = max_lines is not None and len(rows) > max_lines
+    if table_was_truncated:
+        rows = rows[:max_lines]
+
     display_rows = []
     previous_path = None
     for path, value in rows:
@@ -845,9 +877,10 @@ def plot_json_table(
         display_rows.append(([""] * shared_prefix + path[shared_prefix:], value))
         previous_path = path
 
-    table_was_truncated = max_lines is not None and len(display_rows) > max_lines
+    if top_was_truncated:
+        display_rows.insert(0, (None, None))
     if table_was_truncated:
-        display_rows = display_rows[:max_lines] + [(None, None)]
+        display_rows.append((None, None))
 
     max_depth = max(
         len(path_cells) for path_cells, _value in display_rows if path_cells is not None
@@ -1052,8 +1085,13 @@ def plot_json_table_columns(
     fixed_row_height=False,
     column_width=1.45,
     hide_messages=False,
+    skip_lines=0,
 ):
-    """Return a table-style figure showing the first n key columns of a JSON section."""
+    """Return a table-style figure showing the first n key columns of a JSON section.
+
+    ``skip_lines`` omits that many initial data rows and adds a continuation
+    row at the top of the table.
+    """
     from matplotlib.font_manager import FontProperties
     from matplotlib.patches import Rectangle
     from matplotlib.textpath import TextPath
@@ -1074,6 +1112,12 @@ def plot_json_table_columns(
         not isinstance(max_lines, (int, np.integer)) or max_lines <= 0
     ):
         raise ValueError("max_lines must be a positive integer or None")
+    if (
+        isinstance(skip_lines, (bool, np.bool_))
+        or not isinstance(skip_lines, (int, np.integer))
+        or skip_lines < 0
+    ):
+        raise ValueError("skip_lines must be a non-negative integer")
     if row_height <= 0:
         raise ValueError("row_height must be positive")
 
@@ -1165,6 +1209,15 @@ def plot_json_table_columns(
             continue
         seen_rows.add(row)
         rows.append(list(row))
+    if skip_lines >= len(rows):
+        raise ValueError(
+            "skip_lines must be less than the number of JSON rows ({})".format(
+                len(rows)
+            )
+        )
+
+    top_was_truncated = skip_lines > 0
+    rows = rows[skip_lines:]
     table_was_truncated = max_lines is not None and len(rows) > max_lines
     if table_was_truncated:
         rows = rows[:max_lines]
@@ -1185,6 +1238,8 @@ def plot_json_table_columns(
         display_rows.append([""] * shared_prefix + row[shared_prefix:])
         previous_row = row
 
+    if top_was_truncated:
+        display_rows.insert(0, None)
     if table_was_truncated:
         display_rows.append(None)
 
@@ -1510,7 +1565,7 @@ def plot_selected_activity(
         if not show_y_tick_labels:
             trace_ax.tick_params(axis="y", labelleft=False)
         if show_legend:
-            legend_ncols = max(1, min(6, len(selected_cells)))
+            legend_ncols = _balanced_legend_columns(len(selected_cells))
             trace_ax.legend(
                 loc="lower right",
                 bbox_to_anchor=(1.0, 1.01),
@@ -3102,9 +3157,14 @@ def plot_cell_connections(
     tight_crop reduces the axis limits to the displayed objects instead of using
     the default fixed circular frame. crop_pad_inches controls saved-image
     padding when tight_crop is enabled.
+
+    evotag may be one evotag name or a list/tuple of up to three names. Each
+    requested evotag is assigned a different colour. Cells carrying multiple
+    requested evotags are divided into equal coloured sectors.
     """
     from matplotlib.lines import Line2D
-    from matplotlib.patches import FancyArrowPatch
+    from matplotlib.offsetbox import AnnotationBbox, DrawingArea
+    from matplotlib.patches import Circle, FancyArrowPatch, Wedge
 
     if isinstance(output_folder, dict) and json_data is None:
         json_data = output_folder
@@ -3168,8 +3228,27 @@ def plot_cell_connections(
                 "Could not find worm_data_worm.json in {}".format(output_folder)
             )
         network_json_data = utils.getJsonFile(worm_file)
-    if evotag is not None and (not isinstance(evotag, str) or not evotag):
-        raise ValueError("evotag must be a non-empty string")
+    if evotag is None:
+        evotag_names = []
+    elif isinstance(evotag, str):
+        if not evotag:
+            raise ValueError("evotag must be a non-empty string")
+        evotag_names = [evotag]
+    elif isinstance(evotag, (list, tuple)):
+        if not evotag:
+            raise ValueError("evotag must contain at least one evotag name")
+        if len(evotag) > 3:
+            raise ValueError("evotag can contain at most three evotag names")
+        if any(not isinstance(name, str) or not name for name in evotag):
+            raise ValueError("Each evotag name must be a non-empty string")
+        evotag_names = list(evotag)
+        if len(set(evotag_names)) != len(evotag_names):
+            raise ValueError("evotag contains duplicate names")
+    else:
+        raise TypeError("evotag must be a string, list, tuple, or None")
+
+    evotag_palette = ("#D000FF", "#00A6D6", "#FFD000")
+    evotag_colours = dict(zip(evotag_names, evotag_palette))
 
     nervous_system = network_json_data.get("nervous_system")
     if not isinstance(nervous_system, dict):
@@ -3247,16 +3326,30 @@ def plot_cell_connections(
             )
         return connections
 
-    def object_has_evotag(value):
-        if evotag is None:
-            return False
-        if isinstance(value, dict):
-            if value.get("evotag") == evotag:
-                return True
-            return any(object_has_evotag(child) for child in value.values())
-        if isinstance(value, list):
-            return any(object_has_evotag(child) for child in value)
-        return False
+    def object_evotags(value):
+        if not evotag_names:
+            return ()
+        found = set()
+
+        def collect(child):
+            if isinstance(child, dict):
+                child_evotag = child.get("evotag")
+                if isinstance(child_evotag, dict):
+                    child_evotag = child_evotag.get("value")
+                if child_evotag in evotag_colours:
+                    found.add(child_evotag)
+                for nested_child in child.values():
+                    collect(nested_child)
+            elif isinstance(child, list):
+                for nested_child in child:
+                    collect(nested_child)
+
+        collect(value)
+        return tuple(name for name in evotag_names if name in found)
+
+    def merge_evotags(*groups):
+        found = {name for group in groups for name in group}
+        return tuple(name for name in evotag_names if name in found)
 
     def object_without_keys(value, excluded_keys):
         if not isinstance(value, dict):
@@ -3267,7 +3360,7 @@ def plot_cell_connections(
     nodes = {
         cell_name: {
             "type": "cell",
-            "evotag_highlighted": object_has_evotag(
+            "evotags": object_evotags(
                 cells_object.get(cell_name, {})
                 if isinstance(cells_object, dict)
                 else {}
@@ -3277,17 +3370,17 @@ def plot_cell_connections(
     }
     edges = []
 
-    def add_node(node_name, node_type, evotag_highlighted=False):
+    def add_node(node_name, node_type, evotag_highlighted=()):
         node_name = str(node_name)
         if node_name not in nodes:
             nodes[node_name] = {
                 "type": node_type,
-                "evotag_highlighted": bool(evotag_highlighted),
+                "evotags": tuple(evotag_highlighted),
             }
             return
-        nodes[node_name]["evotag_highlighted"] = nodes[node_name].get(
-            "evotag_highlighted", False
-        ) or bool(evotag_highlighted)
+        nodes[node_name]["evotags"] = merge_evotags(
+            nodes[node_name].get("evotags", ()), evotag_highlighted
+        )
 
     def add_edge(
         from_node,
@@ -3296,7 +3389,7 @@ def plot_cell_connections(
         edge_type,
         bidirectional=False,
         highlighted=False,
-        evotag_highlighted=False,
+        evotag_highlighted=(),
     ):
         if hide_self_connections and str(from_node) == str(to_node):
             return
@@ -3308,7 +3401,7 @@ def plot_cell_connections(
                 "type": edge_type,
                 "bidirectional": bidirectional,
                 "highlighted": bool(highlighted),
-                "evotag_highlighted": bool(evotag_highlighted),
+                "evotags": tuple(evotag_highlighted),
             }
         )
 
@@ -3320,7 +3413,7 @@ def plot_cell_connections(
         if cell_name not in nodes:
             nodes[cell_name] = {
                 "type": "secondary cell",
-                "evotag_highlighted": object_has_evotag(
+                "evotags": object_evotags(
                     cells_object.get(cell_name, {})
                     if isinstance(cells_object, dict)
                     else {}
@@ -3346,7 +3439,7 @@ def plot_cell_connections(
                 connection_weight(connection),
                 "chemical",
                 highlighted=(connection["from"], connection["to"]) in highlighted_pairs,
-                evotag_highlighted=object_has_evotag(connection),
+                evotag_highlighted=object_evotags(connection),
             )
 
     for connection in connection_list("electrical_conns"):
@@ -3367,12 +3460,12 @@ def plot_cell_connections(
                 connection_weight(connection),
                 "electrical",
                 bidirectional=True,
-                evotag_highlighted=object_has_evotag(connection),
+                evotag_highlighted=object_evotags(connection),
             )
 
     stretch_receptor = network_json_data.get("stretch_receptor")
     if isinstance(stretch_receptor, dict):
-        stretch_receptor_parameter_highlight = object_has_evotag(
+        stretch_receptor_parameter_highlight = object_evotags(
             {
                 key: value
                 for key, value in stretch_receptor.items()
@@ -3421,7 +3514,7 @@ def plot_cell_connections(
                     to_cell,
                     connection_weight(connection),
                     "stretch receptor",
-                    evotag_highlighted=object_has_evotag(connection),
+                    evotag_highlighted=object_evotags(connection),
                 )
 
     sensors = network_json_data.get("sensors")
@@ -3429,7 +3522,7 @@ def plot_cell_connections(
         for sensor_name, sensor in sensors.items():
             if not isinstance(sensor, dict):
                 continue
-            sensor_parameter_highlight = object_has_evotag(
+            sensor_parameter_highlight = object_evotags(
                 object_without_keys(sensor, {"weights"})
             )
             weights = sensor.get("weights", {}).get("value", [])
@@ -3459,7 +3552,7 @@ def plot_cell_connections(
                     to_cell,
                     connection_weight(connection),
                     "sensor",
-                    evotag_highlighted=object_has_evotag(connection),
+                    evotag_highlighted=object_evotags(connection),
                 )
 
     driving_inputs = network_json_data.get("driving_inputs")
@@ -3478,7 +3571,7 @@ def plot_cell_connections(
                 add_node(
                     from_node,
                     "driving input",
-                    evotag_highlighted=object_has_evotag(
+                    evotag_highlighted=object_evotags(
                         object_without_keys(driving_inputs, {"weights"})
                     ),
                 )
@@ -3487,14 +3580,14 @@ def plot_cell_connections(
                     to_cell,
                     connection_weight(connection),
                     "driving input",
-                    evotag_highlighted=object_has_evotag(connection),
+                    evotag_highlighted=object_evotags(connection),
                 )
 
     for nmj_key, prefix in (("dorsal_nmj", "D_musc"), ("ventral_nmj", "V_musc")):
         nmj = network_json_data.get(nmj_key)
         if not isinstance(nmj, dict):
             continue
-        nmj_parameter_highlight = object_has_evotag(
+        nmj_parameter_highlight = object_evotags(
             object_without_keys(nmj, {"weights"})
         )
         weights = nmj.get("weights", {}).get("value", [])
@@ -3515,7 +3608,7 @@ def plot_cell_connections(
                 to_node,
                 connection_weight(connection),
                 "muscle",
-                evotag_highlighted=object_has_evotag(connection),
+                evotag_highlighted=object_evotags(connection),
             )
 
     displayed_weights = [abs(edge["weight"]) for edge in edges]
@@ -3637,20 +3730,22 @@ def plot_cell_connections(
         shape_margin = 0.58 if style["marker"] in ("D", "s", "^", "h") else 0.46
         return marker_diameter * shape_margin + 1.5 * max(1.0, float(node_scale))
 
-    def edge_color(edge):
-        if edge.get("evotag_highlighted"):
-            return "#D000FF"
+    def edge_color(edge, evotag_name=None):
+        if evotag_name is not None:
+            return evotag_colours[evotag_name]
+        if edge.get("evotags"):
+            return evotag_colours[edge["evotags"][0]]
         if edge.get("highlighted") and edge["type"] == "chemical":
             return "#00C853" if edge["weight"] >= 0 else "#000000"
         if edge["type"] == "electrical":
             return "#2E8B57"
         return "#D95F02" if edge["weight"] >= 0 else "#7570B3"
 
-    def draw_edge(edge, rad, alpha=0.85):
+    def draw_edge(edge, rad, alpha=0.85, evotag_name=None):
         from_cell = edge["from"]
         to_cell = edge["to"]
         linewidth = connection_width(edge)
-        color = edge_color(edge)
+        color = edge_color(edge, evotag_name=evotag_name)
         linestyle = "--" if edge["type"] == "electrical" else "-"
         arrowstyle = "-" if edge["type"] == "electrical" else "-|>"
         if from_cell == to_cell:
@@ -3691,7 +3786,22 @@ def plot_cell_connections(
         rad = 0.09 if index % 2 == 0 else -0.09
         if edge["type"] == "electrical":
             rad = -0.08
-        draw_edge(edge, rad=rad, alpha=0.78 if edge["type"] == "electrical" else 0.85)
+        edge_evotags = edge.get("evotags", ())
+        if len(edge_evotags) <= 1:
+            draw_edge(
+                edge,
+                rad=rad,
+                alpha=0.78 if edge["type"] == "electrical" else 0.85,
+            )
+        else:
+            centre = (len(edge_evotags) - 1) / 2.0
+            for tag_index, tag_name in enumerate(edge_evotags):
+                draw_edge(
+                    edge,
+                    rad=rad + 0.055 * (tag_index - centre),
+                    alpha=0.9,
+                    evotag_name=tag_name,
+                )
 
     def display_node_name(node_name, node_type):
         if node_type == "sensor":
@@ -3701,24 +3811,73 @@ def plot_cell_connections(
     for node_name, position in positions.items():
         node_type = nodes[node_name]["type"]
         style = node_styles.get(node_type, node_styles["cell"])
-        evotag_node_highlighted = nodes[node_name].get("evotag_highlighted", False)
-        ax.scatter(
-            [position[0]],
-            [position[1]],
-            s=style["size"] * marker_area_scale,
-            marker=style["marker"],
-            facecolors=(
-                "#FFD600"
-                if evotag_node_highlighted
+        node_evotags = nodes[node_name].get("evotags", ())
+        is_cell_node = node_type in ("cell", "secondary cell")
+        if node_evotags and is_cell_node:
+            marker_diameter = math.sqrt(style["size"] * marker_area_scale)
+            drawing = DrawingArea(marker_diameter, marker_diameter, 0, 0)
+            centre = marker_diameter / 2.0
+            sector_angle = 360.0 / len(node_evotags)
+            for tag_index, tag_name in enumerate(node_evotags):
+                theta1 = 90.0 + tag_index * sector_angle
+                drawing.add_artist(
+                    Wedge(
+                        (centre, centre),
+                        centre,
+                        theta1,
+                        theta1 + sector_angle,
+                        facecolor=evotag_colours[tag_name],
+                        edgecolor="none",
+                    )
+                )
+            drawing.add_artist(
+                Circle(
+                    (centre, centre),
+                    centre,
+                    facecolor="none",
+                    edgecolor=style["edgecolor"],
+                    linewidth=1.4,
+                )
+            )
+            ax.add_artist(
+                AnnotationBbox(
+                    drawing,
+                    position,
+                    frameon=False,
+                    box_alignment=(0.5, 0.5),
+                    pad=0,
+                    zorder=3,
+                )
+            )
+        else:
+            facecolour = (
+                evotag_colours[node_evotags[0]]
+                if node_evotags
                 else "#00E676"
-                if node_name in highlighted_cells
-                and node_type in ("cell", "secondary cell")
+                if node_name in highlighted_cells and is_cell_node
                 else style["facecolor"]
-            ),
-            edgecolors="#D000FF" if evotag_node_highlighted else style["edgecolor"],
-            linewidths=2.0 if evotag_node_highlighted else 1.2,
-            zorder=3,
-        )
+            )
+            ax.scatter(
+                [position[0]],
+                [position[1]],
+                s=style["size"] * marker_area_scale,
+                marker=style["marker"],
+                facecolors=facecolour,
+                edgecolors=style["edgecolor"],
+                linewidths=1.2,
+                zorder=3,
+            )
+            for colour_index, tag_name in enumerate(node_evotags[1:], start=1):
+                ax.scatter(
+                    [position[0]],
+                    [position[1]],
+                    s=style["size"] * marker_area_scale * (1.0 + 0.2 * colour_index),
+                    marker=style["marker"],
+                    facecolors="none",
+                    edgecolors=evotag_colours[tag_name],
+                    linewidths=2.0,
+                    zorder=2.9 - 0.01 * colour_index,
+                )
         ax.text(
             position[0],
             position[1],
@@ -3743,10 +3902,6 @@ def plot_cell_connections(
         Line2D([0], [0], color="0.25", linewidth=0.8, label="Weak"),
         Line2D([0], [0], color="0.25", linewidth=4.0, label="Strong"),
     ]
-    if evotag is not None and any(edge.get("evotag_highlighted") for edge in edges):
-        edge_legend.append(
-            Line2D([0], [0], color="#D000FF", linewidth=3.0, label=evotag)
-        )
     node_legend = [
         Line2D(
             [0],
@@ -3774,19 +3929,26 @@ def plot_cell_connections(
                 label="Highlighted Cell",
             )
         )
-    if evotag is not None and any(
-        nodes[node].get("evotag_highlighted") for node in nodes
-    ):
+    displayed_evotags = {
+        tag_name for edge in edges for tag_name in edge.get("evotags", ())
+    }
+    displayed_evotags.update(
+        tag_name for node in nodes.values() for tag_name in node.get("evotags", ())
+    )
+    for tag_name in evotag_names:
+        if tag_name not in displayed_evotags:
+            continue
         node_legend.append(
             Line2D(
                 [0],
                 [0],
                 marker="o",
-                color="none",
-                markerfacecolor="#FFD600",
-                markeredgecolor="#D000FF",
+                color=evotag_colours[tag_name],
+                linewidth=2.5,
+                markerfacecolor=evotag_colours[tag_name],
+                markeredgecolor="black",
                 markersize=8 * node_scale,
-                label=evotag,
+                label=tag_name,
             )
         )
     if show_legend:

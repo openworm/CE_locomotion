@@ -7,6 +7,15 @@ import subprocess
 import xml.etree.ElementTree as ET
 
 
+def _runtime_directory():
+    """Return the writable folder containing generated NeuroML artifacts."""
+    return os.path.abspath(
+        os.environ.get(
+            "WORM2D_NML_WORKDIR", os.path.dirname(os.path.realpath(__file__))
+        )
+    )
+
+
 def rsetattr(obj, attr, val):
     pre, _, post = attr.rpartition(".")
     return setattr(rgetattr(obj, pre) if pre else obj, post, val)
@@ -71,7 +80,7 @@ class Worm2DNRNSimulation:
     def set_up_j(self):
         import json
 
-        current = os.path.dirname(os.path.realpath(__file__))
+        current = _runtime_directory()
         filename = os.path.join(current, "cell_Ids.json")
         if not os.path.isfile(filename):
             print("cell_Ids.json not found")
@@ -87,7 +96,7 @@ class Worm2DNRNSimulation:
         # sys.exit()
 
     def _load_oscillator_params(self):
-        current = os.path.dirname(os.path.realpath(__file__))
+        current = _runtime_directory()
         filename = os.path.join(current, "cell_W2Dosc_cells.xml")
         if not os.path.isfile(filename):
             return {}
@@ -120,8 +129,9 @@ class Worm2DNRNSimulation:
 
         # sys.path.insert(0,sysconfig.get_paths()["purelib"])
         sys.path.append(sysconfig.get_paths()["purelib"])
-        current = os.path.dirname(os.path.realpath(__file__))  # location of this file!
-        sys.path.append(current)
+        current = _runtime_directory()
+        if current not in sys.path:
+            sys.path.insert(0, current)
         # print(current)
         # sys.exit()
         sim_dir = current
@@ -135,9 +145,9 @@ class Worm2DNRNSimulation:
         # sim_dir = "neuromlLocal"
         # sim_dir = "./"
         # run_dir = sim_dir
-        run_dir = "./"
+        run_dir = sim_dir
         # run_dir = sim_dir
-        command = "nrnivmodl %s" % sim_dir
+        command = "nrnivmodl ."
         # command = 'nrnivmodl .'
         announce("Compiling NMODL files for NEURON...")
 
@@ -166,15 +176,19 @@ class Worm2DNRNSimulation:
 
             # nsp = importlib.import_module("simulations.C1_Muscles_2025-02-12_12-13-48.LEMS_c302_nrn")
 
+            original_directory = os.getcwd()
+            try:
+                # NEURON automatically loads x86_64 mechanisms from the current
+                # directory when it is imported. Import from the selected run
+                # workspace so a stale build beside the caller is never used.
+                os.chdir(sim_dir)
+                import neuron
+            finally:
+                os.chdir(original_directory)
+
+            if not hasattr(neuron.h, "extStim"):
+                neuron.load_mechanisms(sim_dir)
             nsp = importlib.import_module("LEMS_Worm2D_nrn")
-
-            # nsp = importlib.import_module("simulations.C1_Muscles_2025-02-04_14-04-08.LEMS_c302_nrn")
-            # nsp = importlib.import_module("LEMS_c302_nrn")
-            # from LEMS_c302_nrn import NeuronSimulation
-            # from NeuronSimulation_package import NeuronSimulation
-            # from simulations.C1_Muscles_2025-02-04_14-04-08.LEMS_c302_nrn import NeuronSimulation
-
-            import neuron
 
             self.h = neuron.h
         except Exception as e:

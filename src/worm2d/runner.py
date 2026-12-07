@@ -1389,6 +1389,9 @@ def run(a=None, **kwargs):
                 python_library_dirs.append(existing_library_path)
             env[library_path_var] = os.pathsep.join(python_library_dirs)
         env.setdefault("NEURON_MODULE_OPTIONS", "-nogui")
+        if do_nml:
+            nml_workdir = a.inputFolderName or a.outputFolderName
+            env["WORM2D_NML_WORKDIR"] = os.path.abspath(nml_workdir)
         result = subprocess.run(cmd, capture_output=True, text=True, env=env)
         if result.stdout:
             print(result.stdout)
