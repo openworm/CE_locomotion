@@ -1,4 +1,4 @@
-from run_main import run
+from worm2d.runner import run
 
 run(
     simduration=20,
@@ -9,7 +9,7 @@ run(
     modelName="W2DCE",
     modelFolder="Worm2D",
     # inputFolderName="exampleRunW2Dosc_t1",
-    outputFolderName="testruns/W2DCE/run",
+    outputFolderName="../testruns/W2DCE/run",
     # outputFolderName="exampleRunW2Dosc_t1_nml",
     doEvol=True,
     overwrite=True,

@@ -1,4 +1,4 @@
-from run_main import run
+from worm2d.runner import run
 
 run(
     maxGens=36,
@@ -6,7 +6,7 @@ run(
     RandSeed=292,
     modelFolder="legacy/rs18",
     mainProcessName="main",
-    outputFolderName="testruns/2018/run",
+    outputFolderName="../testruns/2018/run",
     doEvol=True,
     overwrite=True,
     # doOrigMuscInput=True,

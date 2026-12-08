@@ -50,12 +50,12 @@ cd tests
 
 # Isolated legacy-model regressions.
 omv test -V .test.example.omt
-#omv test -V .test.2018.omt "${omv_args[@]}"
+omv test -V .test.2018.omt "${omv_args[@]}"
 omv test -V .test.CO.omt 
 omv test -V .test.2021.omt 
 
 # CE-derived models.
-#omv test -V .test.W2DCE.omt 
+omv test -V .test.W2DCE.omt 
 #omv test -V .test.W2DCEs.omt 
 #omv test -V .test.W2DSR.omt 
 #omv test -V .test.W2DSRE.omt 
