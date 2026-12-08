@@ -925,7 +925,10 @@ def run(a=None, **kwargs):
                     "'modelName' parameter is required if `Worm2D' or subfolder is the model folder.\n"
                 )
                 sys.exit(1)
-        print("'modelName' parameter is not set, so will use the json file value: %s.\n" % model_name)
+        print(
+            "'modelName' parameter is not set, so will use the json file value: %s.\n"
+            % model_name
+        )
     else:
         model_name = a.modelName
 
