@@ -11,6 +11,8 @@ if [[ ${OSTYPE:-} == darwin* ]]; then
     omv_args+=(--exit-zero)
 fi
 
+rm -rf build
+
 # Build the JSON-configurable simulator and the four isolated legacy models.
 make -C Worm2D clean
 make -C Worm2D -j4 main_osc
@@ -23,16 +25,9 @@ make -C legacy/co -j4 main
 make -C legacy/net21 clean
 make -C legacy/net21 -j4 main
 
-ruff format \
-    src/worm2d \
-    run_main.py helper_funcs.py load_data.py W2Djson_utils.py F2_fig_behavior.py \
-    run*.py test*.py \
-    tests/test*.py
-ruff check \
-    src/worm2d \
-    run_main.py helper_funcs.py load_data.py W2Djson_utils.py F2_fig_behavior.py \
-    run*.py test*.py \
-    tests/test*.py
+ruff format src/worm2d *.py tests/*.py
+
+ruff check src/worm2d *.py tests/*.py
 
 if [[ $quick_test -eq 1 ]]; then
     exit 0
@@ -54,7 +49,7 @@ rm -rf \
 cd tests
 
 # Isolated legacy-model regressions.
-#omv test -V .test.example.omt
+omv test -V .test.example.omt
 #omv test -V .test.2018.omt "${omv_args[@]}"
 omv test -V .test.CO.omt 
 #omv test -V .test.2021.omt 
