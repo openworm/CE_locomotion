@@ -1,16 +1,13 @@
-import os
-import sys
-from run_main import run
-from neuromlLocal.regenerate import run as regenerate_run
-# sys.path.append("./neuromlLocal")
+from worm2d.runner import run
+from worm2d.neuroml.regenerate import run as regenerate_run
 
 
 doOrig = True
 doNML = False
 doMuscles = False
 
-inputFolderName = "testruns/izq_sim_W2D21/run/103"
-outputFolderName = "testruns/W2D21E/run"
+inputFolderName = "../testruns/izq_sim_W2D21/run/103"
+outputFolderName = "../testruns/W2D21E/run"
 
 # sre - states minus bias before and after init.
 # sre - states become minus bias on first gen, on later gens they stay the same although bias changes
@@ -47,14 +44,7 @@ if doOrig:
     run(**args)
 
 if doNML:
-    try:
-        os.chdir("./neuromlLocal")
-    except Exception:
-        print("Can't change to neuromlLocal.")
-        print(sys.exc_info())
-
-    regenerate_run(folder="../" + outputFolderName, doMuscles=False)
-    os.chdir("../")
+    regenerate_run(folder=outputFolderName, doMuscles=False)
 
     args["inputFolderName"] = outputFolderName
     args["outputFolderName"] = outputFolderName + "_nml"
@@ -63,14 +53,7 @@ if doNML:
     run(**args)
 
 if doMuscles:
-    try:
-        os.chdir("./neuromlLocal")
-    except Exception:
-        print("Can't change to neuromlLocal.")
-        print(sys.exc_info())
-
-    regenerate_run(folder="../" + outputFolderName, doMuscles=True)
-    os.chdir("../")
+    regenerate_run(folder=outputFolderName, doMuscles=True)
 
     args["inputFolderName"] = outputFolderName
     args["outputFolderName"] = outputFolderName + "_nml_musc"

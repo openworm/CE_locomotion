@@ -77,11 +77,11 @@ omv test -V .test.W2DCE.omt
 #omv test -V .test.W2DSR18srm.omt "${omv_args[@]}"
 
 # 2021-derived models. The first test creates the shared source model.
-#omv test -V .test.izq_sim_W2D21.omt
-#omv test -V .test.W2D21.omt 
-#omv test -V .test.W2D21E.omt
-#omv test -V .test.W2DSRE21.omt 
-#omv test -V .test.W2DSR21.omt 
+omv test -V .test.izq_sim_W2D21.omt
+omv test -V .test.W2D21.omt 
+omv test -V .test.W2D21E.omt
+omv test -V .test.W2DSRE21.omt 
+omv test -V .test.W2DSR21.omt 
 
 # Additional model and oscillator regressions.
 #omv test -V .test.COW2DSR2.omt 

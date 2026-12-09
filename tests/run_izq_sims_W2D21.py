@@ -2,23 +2,23 @@ import sys
 
 # sys.path.append("..")
 
-from run_main import run
-from helper_funcs import make_directory
+from worm2d.runner import run
+from worm2d.helper_funcs import make_directory
 from worm2d.neuroml.regenerate import run as regenerate_run
 
-inputFolderBase = "experiments/izq_selected"
-outFolderBase = "testruns/izq_sim_W2D21/run"
+inputFolderBase = "../experiments/izq_selected"
+outFolderBase = "../testruns/izq_sim_W2D21/run"
 # inputFolderBase = "../experiments/test_selected"
 # outFolderBase = "../experiments/test_nets"
 
 # popSize = 10
 if not make_directory(outFolderBase, True):
     sys.exit(1)
-outFolderBase_nml = "testruns/izq_sim_W2D21/nml"
+outFolderBase_nml = "../testruns/izq_sim_W2D21/nml"
 # outFolderBase_nml = "../experiments/test_nets_nml"
 if not make_directory(outFolderBase_nml, True):
     sys.exit(1)
-outFolderBase_nml_musc = "testruns/izq_sim_W2D21/nml_musc"
+outFolderBase_nml_musc = "../testruns/izq_sim_W2D21/nml_musc"
 if not make_directory(outFolderBase_nml_musc, True):
     sys.exit(1)
 

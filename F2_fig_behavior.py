@@ -101,18 +101,19 @@ def make_fig(
     plot_end = min(act_data[0, -1], body[-1, 0], curv[-1, 0])
     plot_time = min(10.0, max(0.0, plot_end - plot_transient))
 
-    if (
-        "evolution" in network_json_data
-        or "Evolutionary Optimization Parameters" in network_json_data
-    ):
-        evo_pars = network_json_data.get(
-            "evolution",
-            network_json_data.get("Evolutionary Optimization Parameters", {}),
-        )
-        avg_speed_key = "avg_speed" if "avg_speed" in evo_pars else "AvgSpeed"
+    # Target speed for the velocity panel (mm/s). The "evolution" section may
+    # exist without it (e.g. non-evolved runs only store run-control flags).
+    evo_pars = network_json_data.get(
+        "evolution",
+        network_json_data.get("Evolutionary Optimization Parameters", {}),
+    )
+    avg_speed_key = next((k for k in ("avg_speed", "AvgSpeed") if k in evo_pars), None)
+    if avg_speed_key:
         AvgSpeed = evo_pars[avg_speed_key]["value"] * 1000.0
     elif "AvgSpeed" in plot_format:
         AvgSpeed = plot_format["AvgSpeed"]
+    else:
+        AvgSpeed = 0.22  # simulator default avg_speed 0.00022 m/s, in mm/s
 
     # plot_velocity = True
     # if plot_velocity:
