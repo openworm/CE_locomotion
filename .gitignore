@@ -103,20 +103,21 @@
 /experiments/*/beha*
 /experiments/*/*.wcon
 
-/testruns/*/*.dat
-/testruns/*/*.json
-/testruns/*/Ev*.png
-/testruns/*/Fit*.png
-/testruns/*/Mot*.png
-/testruns/*/Or*.png
-/testruns/*/Wor*.png
-/testruns/*/LE*.png
-/testruns/*/beh*.*
-/testruns/*/*.mod
-/testruns/*/*.*ml
-/testruns/*/*.gv
-/testruns/*/*.cpt
-/testruns/*/*.wcon
+/testruns/*/*/*.dat
+/testruns/*/*/*.json
+/testruns/*/*/Ev*.png
+/testruns/*/*/Fit*.png
+/testruns/*/*/Mot*.png
+/testruns/*/*/Or*.png
+/testruns/*/*/Wor*.png
+/testruns/*/*/LE*.png
+/testruns/*/*/beh*.*
+/testruns/*/*/*.mod
+/testruns/*/*/*.*ml
+/testruns/*/*/*.gv
+/testruns/*/*/*.cpt
+/testruns/*/*/*.wcon
+/testruns/*/*/x86_64
 /RoyalSociety2018/testRS18_2
 /docs
 
@@ -125,25 +126,6 @@
 *.egg-info/
 /build/
 /dist/
-/testruns/W2D18/
-/testruns/W2D18gen/
-/testruns/W2DSR18/
-/testruns/W2DSR18E/
-/testruns/W2D18genE/
-/testruns/W2DSR18srm/
-/testruns/izq_sim_W2D21/
-/testruns/W2D21/
-/testruns/W2D21E/
-/testruns/W2DSRE21/
-/testruns/W2DSR21/
-/testruns/W2DCE/
-/testruns/W2DCEs/
-/testruns/W2DSR/
-/testruns/W2DSRE/
-/testruns/W2DCEE/
-/testruns/W2DCEFR/
-/testruns/W2DCEFRv2/
-/testruns/W2DSRFR/
 
 # CMake-generated files in legacy models
 /legacy/CMakeFiles/
