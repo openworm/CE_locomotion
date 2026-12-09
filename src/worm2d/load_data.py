@@ -11,7 +11,7 @@ from datetime import datetime
 
 # import argparse
 import os
-import neuromlLocal.utils as utils
+from .neuroml import utils
 
 # from matplotlib.ticker import MaxNLocator
 import math

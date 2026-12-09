@@ -9,7 +9,7 @@ experiments:
         observables:
             spike times:
                 file: 
-                    path: testruns/osc_sim_21/nml/act.dat
+                    path: ../testruns/osc_sim_21/nml/act.dat
                     columns: [0, 3]
                     scaling: [1, 1]
                 spike detection: 
@@ -21,7 +21,7 @@ experiments:
         observables:
             spike times:
                 file: 
-                    path: testruns/osc_sim_21/nml_musc/act.dat
+                    path: ../testruns/osc_sim_21/nml_musc/act.dat
                     columns: [0, 3]
                     scaling: [1, 1]
                 spike detection: 
@@ -32,7 +32,7 @@ experiments:
         observables:
             spike times:
                 file: 
-                    path: testruns/osc_sim_21/run/act.dat
+                    path: ../testruns/osc_sim_21/run/act.dat
                     columns: [0, 3]
                     scaling: [1, 1]
                 spike detection: 

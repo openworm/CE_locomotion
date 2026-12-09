@@ -86,7 +86,7 @@ omv test -V .test.W2DCE.omt
 # Additional model and oscillator regressions.
 #omv test -V .test.COW2DSR2.omt 
 #omv test -V .test.W2D18L.omt 
-#omv test -V .test.osc_sim.omt "${omv_args[@]}"
-#omv test -V .test.osc_sim_21.omt 
-#omv test -V .test.osc_sim_21all.omt
+omv test -V .test.osc_sim.omt "${omv_args[@]}"
+omv test -V .test.osc_sim_21.omt 
+omv test -V .test.osc_sim_21all.omt
 #omv test -V .test.W2DCO.omt

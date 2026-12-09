@@ -1,15 +1,15 @@
 # Framework for running automated tests on Open Source Brain
 # See https://github.com/OpenSourceBrain/osb-model-validation for more details
  
-target: run_osc_sim.py
+target: run_osc_sim_21all.py
 engine: Brian2  # This installs Brian2, but all we really need is a Python environment to run the script in
-mep: .test.osc_sim.mep
+mep: .test.osc_sim_21all.mep
 experiments:
     Test2:
         observables:
             spike times:
                 file: 
-                    path: testruns/osc_sim/nml/act.dat
+                    path: ../testruns/osc_sim_21all/nml/act.dat
                     columns: [0, 3]
                     scaling: [1, 1]
                 spike detection: 
@@ -21,7 +21,7 @@ experiments:
         observables:
             spike times:
                 file: 
-                    path: testruns/osc_sim/nml_musc/act.dat
+                    path: ../testruns/osc_sim_21all/nml_musc/act.dat
                     columns: [0, 3]
                     scaling: [1, 1]
                 spike detection: 
@@ -32,7 +32,7 @@ experiments:
         observables:
             spike times:
                 file: 
-                    path: testruns/osc_sim/run/act.dat
+                    path: ../testruns/osc_sim_21all/run/act.dat
                     columns: [0, 3]
                     scaling: [1, 1]
                 spike detection: 

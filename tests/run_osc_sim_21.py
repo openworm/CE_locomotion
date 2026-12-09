@@ -1,15 +1,12 @@
-import os
-import sys
-from run_main import run
-from neuromlLocal.regenerate import run as regenerate_run
+from worm2d.runner import run
+from worm2d.neuroml.regenerate import run as regenerate_run
 
 # sys.path.append("..")
-# sys.path.append("../neuromlLocal")
 
 
-output_folder = "testruns/osc_sim_21/run"
-output_folder_nml = "testruns/osc_sim_21/nml"
-output_folder_nml_musc = "testruns/osc_sim_21/nml_musc"
+output_folder = "../testruns/osc_sim_21/run"
+output_folder_nml = "../testruns/osc_sim_21/nml"
+output_folder_nml_musc = "../testruns/osc_sim_21/nml_musc"
 
 duration = 10
 transient = 10
@@ -44,14 +41,7 @@ run(
 
 
 if do_nml:
-    try:
-        os.chdir("./neuromlLocal")
-    except Exception:
-        print("Can't change to neuromlLocal.")
-        print(sys.exc_info())
-
-    regenerate_run(folder="../" + output_folder, doMuscles=False)
-    os.chdir("../")
+    regenerate_run(folder=output_folder, doMuscles=False)
 
     run(
         simduration=duration,
@@ -74,14 +64,7 @@ if do_nml:
 
 
 if do_muscles:
-    try:
-        os.chdir("./neuromlLocal")
-    except Exception:
-        print("Can't change to neuromlLocal.")
-        print(sys.exc_info())
-
-    regenerate_run(folder="../" + output_folder, doMuscles=True)
-    os.chdir("../")
+    regenerate_run(folder=output_folder, doMuscles=True)
 
     run(
         simduration=duration,

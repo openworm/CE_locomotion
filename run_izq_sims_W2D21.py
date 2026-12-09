@@ -1,12 +1,10 @@
 import sys
-import os
 
 # sys.path.append("..")
-# sys.path.append("../neuromlLocal")
 
 from run_main import run
 from helper_funcs import make_directory
-from neuromlLocal.regenerate import run as regenerate_run
+from worm2d.neuroml.regenerate import run as regenerate_run
 
 inputFolderBase = "experiments/izq_selected"
 outFolderBase = "testruns/izq_sim_W2D21/run"
@@ -75,14 +73,7 @@ for input_folder, output_folder, output_folder_nml in zip(
 
     if True:
         print(output_folder_nml)
-        try:
-            os.chdir("./neuromlLocal")
-        except Exception:
-            print("Can't change to neuromlLocal.")
-            print(sys.exc_info())
-
-        regenerate_run(folder="../" + output_folder, doMuscles=doMuscles)
-        os.chdir("../")
+        regenerate_run(folder=output_folder, doMuscles=doMuscles)
 
         # regenerate_run(folder=output_folder, doMuscles=doMuscles)
         run(
@@ -110,14 +101,7 @@ if True:
         out_path_list, out_path_list_nml_musc
     ):
         print(output_folder_nml_musc)
-        try:
-            os.chdir("./neuromlLocal")
-        except Exception:
-            print("Can't change to neuromlLocal.")
-            print(sys.exc_info())
-
-        regenerate_run(folder="../" + output_folder, doMuscles=doMuscles)
-        os.chdir("../")
+        regenerate_run(folder=output_folder, doMuscles=doMuscles)
 
         # regenerate_run(folder=output_folder, doMuscles=doMuscles)
         run(
