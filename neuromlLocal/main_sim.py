@@ -451,7 +451,14 @@ class Worm2DNRNSimulation:
     def save_results(self):
         print_("> Saving results at time: %s" % self.h.t)
 
-        self.ns.save_results()
+        original_directory = os.getcwd()
+        try:
+            # Generated LEMS code writes output files using relative paths.
+            # Keep those files with the rest of this NeuroML run's artifacts.
+            os.chdir(_runtime_directory())
+            self.ns.save_results()
+        finally:
+            os.chdir(original_directory)
 
     def _scale(self, ca, print_it=False):
         self.max_ca_found = max(ca, self.max_ca_found)
