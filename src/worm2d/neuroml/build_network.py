@@ -27,11 +27,25 @@ from neuroml import (
 # from neuroml import IncludeType
 
 from . import utils
-from pyneuroml.modelgraphs import generate_nmlgraph
+from neuromllite.ConnectivityHandler import ConnectivityHandler
+from neuromllite.GraphVizHandler import GraphVizHandler
 from neuromllite.MatrixHandler import MatrixHandler
 from neuroml.hdf5.NeuroMLXMLParser import NeuroMLXMLParser
 
 import random
+
+
+def _isolate_connectivity_handler_state(handler):
+    """Give a NeuroMLlite handler fresh state for one network parse.
+
+    NeuroMLlite currently defines its connectivity dictionaries on the handler
+    class. Without instance-local replacements, graph and matrix handlers used
+    in the same Python process can see projection data from earlier parses.
+    """
+    for name, value in vars(ConnectivityHandler).items():
+        if isinstance(value, dict):
+            setattr(handler, name, {})
+    return handler
 
 
 def get_evolution_parameters(network_json_data):
@@ -649,21 +663,28 @@ def run(a=None, **kwargs):
     cwd_before_graph = os.getcwd()
     try:
         os.chdir(this_file_dir)
-        generate_nmlgraph(
-            "Worm2D.net.nml",
-            nml_level,
-            nml_engine,
-            view_on_render=False,
-            include_ext_inputs=False,
+        graph_handler = _isolate_connectivity_handler_state(
+            GraphVizHandler(
+                level=nml_level,
+                engine=nml_engine,
+                nl_network=None,
+                view_on_render=False,
+                include_ext_inputs=False,
+            )
         )
+        graph_parser = NeuroMLXMLParser(graph_handler)
+        graph_parser.parse("Worm2D.net.nml")
+        graph_handler.finalise_document()
     finally:
         os.chdir(cwd_before_graph)
     if add_MH:
-        handler = MatrixHandler(
-            level=1,
-            nl_network=None,
-            show_already=False,
-            save_figs_to_dir=output_folder_name,
+        handler = _isolate_connectivity_handler_state(
+            MatrixHandler(
+                level=1,
+                nl_network=None,
+                show_already=False,
+                save_figs_to_dir=output_folder_name,
+            )
         )
         currParser = NeuroMLXMLParser(handler)
         cwd_before_matrix = os.getcwd()

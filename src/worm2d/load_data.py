@@ -5338,7 +5338,7 @@ def plot_behavior(
     label_scale=1.0,
 ):
     """Generate the standard behavior.png figure for a simulation output folder."""
-    from F2_fig_behavior import make_fig
+    from .F2_fig_behavior import make_fig
 
     if not os.path.isdir(output_folder):
         raise NotADirectoryError(
@@ -6504,7 +6504,7 @@ def reload_single_run(a=None, **kwargs):
         plt.show()
     plt.close()
 
-    from F2_fig_behavior import make_fig
+    from .F2_fig_behavior import make_fig
 
     notF2models = [
         "CO",

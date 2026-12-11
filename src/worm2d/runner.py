@@ -131,6 +131,41 @@ EVOLUTION_PARAMETER_ALIASES = {
 }
 
 
+def _configure_nml_environment(env, nml_workdir):
+    """Expose the installed NeuroML bridge to the embedded interpreter."""
+    env["WORM2D_NML_WORKDIR"] = os.path.abspath(nml_workdir)
+    nml_module_dir = os.path.dirname(os.path.realpath(utils.__file__))
+    python_path = env.get("PYTHONPATH")
+    env["PYTHONPATH"] = (
+        nml_module_dir
+        if not python_path
+        else nml_module_dir + os.pathsep + python_path
+    )
+
+
+def _move_nml_runtime_files(input_folder, output_folder):
+    """Move generated NeuroML runtime files when a run changes folders."""
+    if input_folder is None:
+        return
+    if os.path.abspath(input_folder) == os.path.abspath(output_folder):
+        return
+
+    files_sub = [".xml", ".nml", ".mod"]
+    files_pre = ["Worm2DNet", "LEMS", "cell_Ids.json"]
+    input_filenames = []
+    for suffix in files_sub:
+        input_filenames += glob.glob(os.path.join(input_folder, "*" + suffix))
+    for prefix in files_pre:
+        input_filenames += glob.glob(os.path.join(input_folder, prefix + "*"))
+
+    for input_path in input_filenames:
+        if os.path.isfile(input_path):
+            shutil.move(
+                input_path,
+                os.path.join(output_folder, pathlib.Path(input_path).name),
+            )
+
+
 def normalize_evolution_generation_fields(evolution_data):
     """Use maxGens for a run limit while accepting legacy input names."""
     if "maxGens" not in evolution_data:
@@ -1400,7 +1435,7 @@ def run(a=None, **kwargs):
         env.setdefault("NEURON_MODULE_OPTIONS", "-nogui")
         if do_nml:
             nml_workdir = a.inputFolderName or a.outputFolderName
-            env["WORM2D_NML_WORKDIR"] = os.path.abspath(nml_workdir)
+            _configure_nml_environment(env, nml_workdir)
         result = subprocess.run(cmd, capture_output=True, text=True, env=env)
         if result.stdout:
             print(result.stdout)
@@ -1446,22 +1481,7 @@ def run(a=None, **kwargs):
         )
 
     if do_nml:
-        if a.inputFolderName is not None and a.inputFolderName != a.outputFolderName:
-            files_sub = [".xml", ".nml", ".mod"]
-            files_pre = ["Worm2DNet", "LEMS", "cell_Ids.json"]
-
-        input_filenames = []
-        for file in files_sub:
-            input_filenames += glob.glob(a.inputFolderName + "/*" + file)
-        for file in files_pre:
-            input_filenames += glob.glob(a.inputFolderName + "/" + file + "*")
-
-            # print(input_filenames)
-        for file1 in input_filenames:
-            filename1 = pathlib.Path(file1).name
-            input_path = a.inputFolderName + "/" + filename1
-            if os.path.isfile(input_path):
-                shutil.move(input_path, a.outputFolderName + "/" + filename1)
+        _move_nml_runtime_files(a.inputFolderName, a.outputFolderName)
 
     print("Finished!")
 
