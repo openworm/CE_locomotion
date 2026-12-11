@@ -2941,7 +2941,7 @@ def _as_wcon_spine_array(values, name):
     return array
 
 
-def _wcon_records_for_file(wcon_file, worm_id=None):
+def _wcon_records_for_file(wcon_file, worm_id=None, include_perimeter=False):
     import json
 
     with open(wcon_file, "r") as file_obj:
@@ -2980,6 +2980,11 @@ def _wcon_records_for_file(wcon_file, worm_id=None):
     times = []
     x_rows = []
     y_rows = []
+    perimeter_x_rows = []
+    perimeter_y_rows = []
+    has_perimeter = include_perimeter and all(
+        "px" in record and "py" in record for record in selected_records
+    )
     for record in selected_records:
         if not all(key in record for key in ("t", "x", "y")):
             raise ValueError("Each WCON record must contain t, x, and y")
@@ -2994,12 +2999,229 @@ def _wcon_records_for_file(wcon_file, worm_id=None):
         times.extend(record_times.tolist())
         x_rows.extend(record_x.tolist())
         y_rows.extend(record_y.tolist())
+        if has_perimeter:
+            record_px = _as_wcon_spine_array(record["px"], "px")
+            record_py = _as_wcon_spine_array(record["py"], "py")
+            if (
+                len(record_times) != record_px.shape[0]
+                or len(record_times) != record_py.shape[0]
+            ):
+                raise ValueError("WCON t, px, and py lengths do not match")
+            perimeter_x_rows.extend(
+                (record_px * _wcon_unit_scale_to_mm(units, "px")).tolist()
+            )
+            perimeter_y_rows.extend(
+                (record_py * _wcon_unit_scale_to_mm(units, "py")).tolist()
+            )
 
     times = np.asarray(times, dtype=float)
     x_positions = np.asarray(x_rows, dtype=float)
     y_positions = np.asarray(y_rows, dtype=float)
     order = np.argsort(times)
-    return selected_id, times[order], x_positions[order], y_positions[order]
+    result = (selected_id, times[order], x_positions[order], y_positions[order])
+    if not include_perimeter:
+        return result
+    if has_perimeter:
+        perimeter_x = np.asarray(perimeter_x_rows, dtype=float)[order]
+        perimeter_y = np.asarray(perimeter_y_rows, dtype=float)[order]
+    else:
+        perimeter_x = None
+        perimeter_y = None
+    return result + (perimeter_x, perimeter_y)
+
+
+def _wcon_perimeter_from_midline(x_positions, y_positions, minor_radius=0.04):
+    """Generate the tapered perimeter used by WCONViewer from midline points."""
+    if minor_radius <= 0:
+        raise ValueError("minor_radius must be positive")
+    if x_positions.shape != y_positions.shape:
+        raise ValueError("WCON x and y arrays must have matching shapes")
+    if x_positions.ndim != 2 or x_positions.shape[1] < 2:
+        return None, None
+
+    # WCONViewer stores body points by row and frames by column internally.
+    x = np.asarray(x_positions, dtype=float).T
+    y = np.asarray(y_positions, dtype=float).T
+    point_count, frame_count = x.shape
+    segment_count = point_count - 1
+    radii = np.array(
+        [
+            minor_radius
+            * abs(
+                np.sin(
+                    np.arccos(
+                        (index - segment_count / 2.0)
+                        / (segment_count / 2.0 + 0.2)
+                    )
+                )
+            )
+            for index in range(point_count)
+        ]
+    ).reshape(-1, 1)
+
+    segment_angles = np.arctan2(np.diff(x, axis=0), -np.diff(y, axis=0))
+    normal_angles = np.zeros((point_count, frame_count))
+    wrap_mask = np.zeros((point_count, frame_count), dtype=bool)
+    wrap_mask[1:-1] = np.abs(np.diff(segment_angles, axis=0)) > np.pi
+    normal_angles[:-1] = segment_angles
+    normal_angles[1:] += segment_angles
+    normal_angles[1:-1] /= 2.0
+    normal_angles -= np.pi * wrap_mask
+
+    dx = np.cos(normal_angles) * radii
+    dy = np.sin(normal_angles) * radii
+    perimeter_x = np.concatenate((x - dx, np.flipud(x + dx)), axis=0)
+    perimeter_y = np.concatenate((y - dy, np.flipud(y + dy)), axis=0)
+    return perimeter_x.T, perimeter_y.T
+
+
+def display_wcon_animation(
+    wcon_file,
+    worm_id=None,
+    frame_step=1,
+    interval=100,
+    show_trail=True,
+    show_body_outline=True,
+    use_wcon_perimeter=True,
+    minor_radius=0.04,
+    axis_padding=0.05,
+    line_width=2.0,
+    outline_line_width=1.0,
+    outline_color="0.45",
+    marker_size=6.0,
+    label_scale=1.0,
+    figure_size=(6.0, 6.0),
+    repeat=True,
+    show=True,
+):
+    """Create and optionally display a browser-native animation from WCON data."""
+    from IPython.display import HTML, display
+    from matplotlib.animation import FuncAnimation
+
+    if isinstance(frame_step, bool) or not isinstance(frame_step, int):
+        raise TypeError("frame_step must be an integer")
+    if frame_step < 1:
+        raise ValueError("frame_step must be positive")
+    if interval <= 0:
+        raise ValueError("interval must be positive")
+    if axis_padding < 0:
+        raise ValueError("axis_padding must be non-negative")
+    if minor_radius <= 0:
+        raise ValueError("minor_radius must be positive")
+    if (
+        line_width <= 0
+        or outline_line_width <= 0
+        or marker_size <= 0
+        or label_scale <= 0
+    ):
+        raise ValueError(
+            "line_width, outline_line_width, marker_size, and label_scale "
+            "must be positive"
+        )
+    if (
+        not isinstance(figure_size, (list, tuple))
+        or len(figure_size) != 2
+        or any(value <= 0 for value in figure_size)
+    ):
+        raise ValueError("figure_size must contain two positive values")
+
+    (
+        selected_id,
+        times,
+        x_positions,
+        y_positions,
+        stored_perimeter_x,
+        stored_perimeter_y,
+    ) = _wcon_records_for_file(
+        wcon_file, worm_id, include_perimeter=True
+    )
+    if show_body_outline:
+        if use_wcon_perimeter and stored_perimeter_x is not None:
+            perimeter_x = stored_perimeter_x
+            perimeter_y = stored_perimeter_y
+        else:
+            perimeter_x, perimeter_y = _wcon_perimeter_from_midline(
+                x_positions, y_positions, minor_radius=minor_radius
+            )
+    else:
+        perimeter_x = None
+        perimeter_y = None
+    frame_indices = np.arange(0, len(times), frame_step, dtype=int)
+    if not len(frame_indices):
+        raise ValueError("The selected WCON record contains no animation frames")
+
+    extent_x = x_positions if perimeter_x is None else perimeter_x
+    extent_y = y_positions if perimeter_y is None else perimeter_y
+    x_min, x_max = float(np.nanmin(extent_x)), float(np.nanmax(extent_x))
+    y_min, y_max = float(np.nanmin(extent_y)), float(np.nanmax(extent_y))
+    x_span = max(x_max - x_min, 1e-9)
+    y_span = max(y_max - y_min, 1e-9)
+    x_margin = x_span * axis_padding
+    y_margin = y_span * axis_padding
+
+    figure, axis = plt.subplots(figsize=tuple(figure_size))
+    outline_line, = axis.plot(
+        [], [], color=outline_color, linewidth=outline_line_width
+    )
+    body_line, = axis.plot([], [], color="black", linewidth=line_width)
+    head_marker, = axis.plot([], [], "o", color="tab:green", markersize=marker_size)
+    trail_line, = axis.plot(
+        [], [], color="0.65", linewidth=max(0.75, line_width * 0.5)
+    )
+    time_label = axis.text(
+        0.02,
+        0.98,
+        "",
+        transform=axis.transAxes,
+        va="top",
+        fontsize=11 * label_scale,
+    )
+    axis.set_xlim(x_min - x_margin, x_max + x_margin)
+    axis.set_ylim(y_min - y_margin, y_max + y_margin)
+    axis.set_xlabel("X position (mm)", fontsize=12 * label_scale)
+    axis.set_ylabel("Y position (mm)", fontsize=12 * label_scale)
+    axis.tick_params(axis="both", labelsize=10 * label_scale)
+    axis.set_aspect("equal", adjustable="box")
+    axis.set_title("WCON worm {}".format(selected_id), fontsize=13 * label_scale)
+
+    center_x = np.mean(x_positions, axis=1)
+    center_y = np.mean(y_positions, axis=1)
+
+    def update(frame_number):
+        data_index = frame_indices[frame_number]
+        body_line.set_data(x_positions[data_index], y_positions[data_index])
+        if perimeter_x is not None:
+            outline_line.set_data(
+                np.append(perimeter_x[data_index], perimeter_x[data_index, 0]),
+                np.append(perimeter_y[data_index], perimeter_y[data_index, 0]),
+            )
+        else:
+            outline_line.set_data([], [])
+        head_marker.set_data(
+            [x_positions[data_index, -1]], [y_positions[data_index, -1]]
+        )
+        if show_trail:
+            trail_line.set_data(center_x[: data_index + 1], center_y[: data_index + 1])
+        else:
+            trail_line.set_data([], [])
+        time_label.set_text("t = {:.3g} s".format(times[data_index]))
+        return outline_line, body_line, head_marker, trail_line, time_label
+
+    animation = FuncAnimation(
+        figure,
+        update,
+        frames=len(frame_indices),
+        interval=interval,
+        blit=True,
+        repeat=repeat,
+    )
+    html = HTML(
+        animation.to_jshtml(default_mode="loop" if repeat else "once")
+    )
+    plt.close(figure)
+    if show:
+        display(html)
+    return html
 
 
 def plot_wcon_trajectory_properties(
