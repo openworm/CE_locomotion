@@ -137,9 +137,7 @@ def _configure_nml_environment(env, nml_workdir):
     nml_module_dir = os.path.dirname(os.path.realpath(utils.__file__))
     python_path = env.get("PYTHONPATH")
     env["PYTHONPATH"] = (
-        nml_module_dir
-        if not python_path
-        else nml_module_dir + os.pathsep + python_path
+        nml_module_dir if not python_path else nml_module_dir + os.pathsep + python_path
     )
 
 

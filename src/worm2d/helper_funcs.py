@@ -1727,9 +1727,9 @@ def validate_w2dsr_json(json_data, source_name=None):
                     errors.append("'{}' must be an object".format(path))
                     continue
                 cell_index = connection.get("cell_ind")
-                if check_positive_integer(cell_index, path + ".cell_ind") and isinstance(
-                    cell_names, list
-                ):
+                if check_positive_integer(
+                    cell_index, path + ".cell_ind"
+                ) and isinstance(cell_names, list):
                     if cell_index > len(cell_names):
                         errors.append(
                             "'{}.cell_ind' exceeds the configured cell count".format(
@@ -3051,9 +3051,7 @@ def set_vnc_connection_weight(json_data, source, side, cell_stem, weight):
     if isinstance(weight, bool) or not isinstance(weight, (int, float)):
         raise TypeError("weight must be a number")
     if get_nmj_connectivity_source(json_data) != source:
-        raise ValueError(
-            "{} is not the active NMJ connectivity source".format(source)
-        )
+        raise ValueError("{} is not the active NMJ connectivity source".format(source))
 
     result = copy.deepcopy(json_data)
     connection_group = "{}_conns".format(side.lower())
@@ -3138,9 +3136,7 @@ def set_stretch_receptor_connection_weight(
     if not isinstance(set_direct, dict) or set_direct.get("value") is not True:
         raise ValueError("stretch_receptor.set_direct must be true")
     result = copy.deepcopy(json_data)
-    connections = (
-        result["stretch_receptor"].get(connection_group, {}).get("value")
-    )
+    connections = result["stretch_receptor"].get(connection_group, {}).get("value")
     if not isinstance(connections, list):
         raise KeyError(
             "stretch_receptor.{}.value is not a list".format(connection_group)
@@ -4270,9 +4266,7 @@ def add_body_connection(json_data, body_side, from_muscle, to_segment, weight=1.
             raise ValueError("{} must be a positive integer".format(name))
     if isinstance(weight, bool) or not isinstance(weight, (int, float)):
         raise TypeError("weight must be a number")
-    existing, _ = get_body_connection(
-        json_data, body_side, from_muscle, to_segment
-    )
+    existing, _ = get_body_connection(json_data, body_side, from_muscle, to_segment)
     if existing is not None:
         raise ValueError("The requested muscle-to-body connection already exists")
 
@@ -4315,9 +4309,7 @@ def delete_body_connection(
 
 def upsert_body_connection(json_data, body_side, from_muscle, to_segment, weight):
     """Add a muscle-to-body connection or update its existing weight."""
-    existing, _ = get_body_connection(
-        json_data, body_side, from_muscle, to_segment
-    )
+    existing, _ = get_body_connection(json_data, body_side, from_muscle, to_segment)
     if existing is None:
         return add_body_connection(
             json_data, body_side, from_muscle, to_segment, weight
@@ -4363,9 +4355,7 @@ def _remove_unused_connection_evotags(json_data, removed_evotags):
     evolved_used = json_data.get("evolved_used")
     if isinstance(evolved_used, dict) and isinstance(evolved_used.get("value"), list):
         evolved_used["value"] = [
-            evotag
-            for evotag in evolved_used["value"]
-            if evotag not in unused_evotags
+            evotag for evotag in evolved_used["value"] if evotag not in unused_evotags
         ]
 
 
@@ -4652,9 +4642,7 @@ def delete_cell_muscle_connections(
     removed_count = 0
     for side in sides:
         connections = (
-            result.get("{}_nmj".format(side), {})
-            .get("weights", {})
-            .get("value", [])
+            result.get("{}_nmj".format(side), {}).get("weights", {}).get("value", [])
         )
         if not isinstance(connections, list):
             raise TypeError("'{}_nmj.weights.value' must be a list".format(side))
@@ -4704,9 +4692,7 @@ def set_cell_muscle_connection_weights(
         raise ValueError("muscle_numbers must contain positive integers")
     for side in sides:
         connections = (
-            result.get("{}_nmj".format(side), {})
-            .get("weights", {})
-            .get("value", [])
+            result.get("{}_nmj".format(side), {}).get("weights", {}).get("value", [])
         )
         if not isinstance(connections, list):
             raise TypeError("'{}_nmj.weights.value' must be a list".format(side))
@@ -4727,9 +4713,7 @@ def upsert_cell_muscle_connection(
 ):
     """Add a direct cell-to-muscle connection or update its existing weight."""
     _require_direct_nmj_connectivity(json_data)
-    connection, _ = get_nmj_connection(
-        json_data, muscle_side, cell_name, muscle_number
-    )
+    connection, _ = get_nmj_connection(json_data, muscle_side, cell_name, muscle_number)
     if connection is None:
         return add_cell_muscle_connection(
             json_data,
@@ -4755,9 +4739,7 @@ def _delete_exact_cell_connection(
     for cell_name in (first_cell, second_cell):
         if cell_name not in cells:
             raise KeyError("Unknown nervous-system cell {!r}".format(cell_name))
-    connections = (
-        result.get("nervous_system", {}).get(connection_key, {}).get("value")
-    )
+    connections = result.get("nervous_system", {}).get(connection_key, {}).get("value")
     if not isinstance(connections, list):
         raise TypeError(
             "'nervous_system.{}.value' must be a list".format(connection_key)
@@ -4766,12 +4748,14 @@ def _delete_exact_cell_connection(
     kept = []
     removed = 0
     for connection in connections:
-        direct = connection.get("from") == first_cell and connection.get(
-            "to"
-        ) == second_cell
-        reverse = reciprocal and connection.get("from") == second_cell and connection.get(
-            "to"
-        ) == first_cell
+        direct = (
+            connection.get("from") == first_cell and connection.get("to") == second_cell
+        )
+        reverse = (
+            reciprocal
+            and connection.get("from") == second_cell
+            and connection.get("to") == first_cell
+        )
         if direct or reverse:
             removed += 1
             removed_evotags.update(_collect_evotags(connection))
@@ -4784,9 +4768,7 @@ def _delete_exact_cell_connection(
     return result
 
 
-def delete_chemical_connection(
-    json_data, from_cell, to_cell, missing_ok=False
-):
+def delete_chemical_connection(json_data, from_cell, to_cell, missing_ok=False):
     """Delete one directed chemical connection, requiring a match by default."""
     return _delete_exact_cell_connection(
         json_data,
@@ -4798,9 +4780,7 @@ def delete_chemical_connection(
     )
 
 
-def delete_electrical_connection(
-    json_data, first_cell, second_cell, missing_ok=False
-):
+def delete_electrical_connection(json_data, first_cell, second_cell, missing_ok=False):
     """Delete one reciprocal electrical connection, requiring a match by default."""
     return _delete_exact_cell_connection(
         json_data,
@@ -5187,9 +5167,7 @@ def set_cell_stem_parameter(json_data, cell_stem, parameter_name, value):
     if not isinstance(cells, dict):
         raise KeyError("JSON does not contain nervous_system.cells")
     matching_cells = sorted(
-        name
-        for name in cells
-        if name == cell_stem or name.startswith(cell_stem + "_")
+        name for name in cells if name == cell_stem or name.startswith(cell_stem + "_")
     )
     if not matching_cells:
         raise KeyError("No cells match stem {!r}".format(cell_stem))
@@ -5217,9 +5195,7 @@ def fix_cell_stem_parameter(json_data, cell_stem, parameter_name, value):
     if not isinstance(cells, dict):
         raise KeyError("JSON does not contain nervous_system.cells")
     matching_cells = sorted(
-        name
-        for name in cells
-        if name == cell_stem or name.startswith(cell_stem + "_")
+        name for name in cells if name == cell_stem or name.startswith(cell_stem + "_")
     )
     if not matching_cells:
         raise KeyError("No cells match stem {!r}".format(cell_stem))
@@ -5335,9 +5311,7 @@ def add_cell_stem_parameter_evotag(
     if not isinstance(cells, dict):
         raise KeyError("JSON does not contain nervous_system.cells")
     matching_cells = sorted(
-        name
-        for name in cells
-        if name == cell_stem or name.startswith(cell_stem + "_")
+        name for name in cells if name == cell_stem or name.startswith(cell_stem + "_")
     )
     if not matching_cells:
         raise KeyError("No cells match stem {!r}".format(cell_stem))
