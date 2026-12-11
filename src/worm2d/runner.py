@@ -3,7 +3,7 @@ import argparse
 import os
 import sys
 import sysconfig
-import neuromlLocal.utils as utils
+from .neuroml import utils
 
 from . import helper_funcs as hf
 from .native import resolve_legacy_main, resolve_main_osc
@@ -137,9 +137,7 @@ def _configure_nml_environment(env, nml_workdir):
     nml_module_dir = os.path.dirname(os.path.realpath(utils.__file__))
     python_path = env.get("PYTHONPATH")
     env["PYTHONPATH"] = (
-        nml_module_dir
-        if not python_path
-        else nml_module_dir + os.pathsep + python_path
+        nml_module_dir if not python_path else nml_module_dir + os.pathsep + python_path
     )
 
 
@@ -960,7 +958,10 @@ def run(a=None, **kwargs):
                     "'modelName' parameter is required if `Worm2D' or subfolder is the model folder.\n"
                 )
                 sys.exit(1)
-        print("'modelName' parameter is not set, so will use the json file value.\n")
+        print(
+            "'modelName' parameter is not set, so will use the json file value: %s.\n"
+            % model_name
+        )
     else:
         model_name = a.modelName
 
@@ -1423,6 +1424,12 @@ def run(a=None, **kwargs):
             if existing_library_path:
                 python_library_dirs.append(existing_library_path)
             env[library_path_var] = os.pathsep.join(python_library_dirs)
+        # The embedded interpreter in main_osc does `import main_sim`, so put the
+        # packaged neuroml folder on its path, independent of the cwd.
+        nml_dir = str(pathlib.Path(__file__).resolve().parent / "neuroml")
+        env["PYTHONPATH"] = os.pathsep.join(
+            p for p in (nml_dir, env.get("PYTHONPATH")) if p
+        )
         env.setdefault("NEURON_MODULE_OPTIONS", "-nogui")
         if do_nml:
             nml_workdir = a.inputFolderName or a.outputFolderName

@@ -1,7 +1,13 @@
 """Python interface for the Worm2D neuromechanical simulator."""
 
-__version__ = "0.1.0"
+from importlib.metadata import PackageNotFoundError, version
 
-from .runner import run
+try:
+    # Single source of truth: the version in pyproject.toml, via package metadata.
+    __version__ = version("worm2d")
+except PackageNotFoundError:  # running from a source checkout without installing
+    __version__ = "0+unknown"
+
+from .runner import run  # noqa: E402
 
 __all__ = ["__version__", "run"]
