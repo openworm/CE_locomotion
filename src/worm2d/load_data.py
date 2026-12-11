@@ -5343,6 +5343,21 @@ def plot_evohist(
         hf.file_prefix = old_file_prefix
 
 
+def _resolve_behavior_model_name(model_name, network_json_data):
+    """Resolve generic W2DSR configurations to a compatible plot layout."""
+    if model_name == "W2DSR":
+        model_name = "COW2DSR"
+    if model_name != "COW2DSR":
+        return model_name
+
+    cell_names = utils.getCellNames(network_json_data)
+    for candidate in ("W2D21", "W2D18", "W2DCE", "W2DCO"):
+        defaults = utils.default_cells.get(candidate, {})
+        if defaults.get("names") == cell_names:
+            return candidate
+    return model_name
+
+
 def plot_behavior(
     output_folder,
     model_name=None,
@@ -5361,25 +5376,24 @@ def plot_behavior(
     if not filename:
         raise ValueError("filename must be a non-empty string")
 
+    worm_file = None
+    for candidate in (
+        "worm_data_worm.json",
+        "worm_data_evo.json",
+        "worm_data.json",
+    ):
+        candidate_path = os.path.join(output_folder, candidate)
+        if os.path.isfile(candidate_path):
+            worm_file = candidate_path
+            break
+    if worm_file is None:
+        raise FileNotFoundError(
+            "Could not find a worm JSON file in {}".format(output_folder)
+        )
+    network_json_data = utils.getJsonFile(worm_file)
     if model_name is None:
-        worm_file = None
-        for candidate in (
-            "worm_data_worm.json",
-            "worm_data_evo.json",
-            "worm_data.json",
-        ):
-            candidate_path = os.path.join(output_folder, candidate)
-            if os.path.isfile(candidate_path):
-                worm_file = candidate_path
-                break
-        if worm_file is None:
-            raise FileNotFoundError(
-                "Could not find a worm JSON file in {}".format(output_folder)
-            )
-        model_name = utils.getModelName(utils.getJsonFile(worm_file))
-
-    if model_name == "W2DSR":
-        model_name = "W2D21"
+        model_name = utils.getModelName(network_json_data)
+    model_name = _resolve_behavior_model_name(model_name, network_json_data)
     if model_name not in utils.plot_formats:
         raise ValueError(
             "No behavior plot format is defined for model {!r}".format(model_name)

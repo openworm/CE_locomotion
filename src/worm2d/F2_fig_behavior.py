@@ -76,8 +76,10 @@ def make_fig(
     if "plot_cell_unit" in plot_format:
         plot_cell_unit = plot_format["plot_cell_unit"]
     plot_col_divs = plot_format["plot_col_divs"]
-    # cell_names = utils.getCellNames(network_json_data)
-    cell_names = utils.default_cells[model_name]["names"]
+    if model_name in utils.default_cells:
+        cell_names = utils.default_cells[model_name]["names"]
+    else:
+        cell_names = utils.getCellNames(network_json_data)
 
     sim_pars = network_json_data.get(
         "simulation", network_json_data.get("Simulation", {})
