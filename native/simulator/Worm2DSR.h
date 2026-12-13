@@ -38,6 +38,8 @@ protected:
 //Worm2DSRm(wormIzqParams par1_, NSForW2D * n_ptr_, shared_ptr<SR> w2dsr_ptr_);
 //shared_ptr<SR> w2dsr_ptr = nullptr;
 void Step1();
+void applyScheduledFuncable(
+    int function_index, bool has_condval, int condval) override;
 const string getModelName() {return "W2DSRm";}
 //vector<doubIntParamsHead> getWormParams();
 //static shared_ptr<SR> getSR(json & j);

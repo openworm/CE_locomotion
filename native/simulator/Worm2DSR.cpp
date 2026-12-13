@@ -1587,6 +1587,18 @@ void Worm2DSRE::applyFuncables(json & j1_)
 recursive_applyFuncablev2(j1_, itsEf);
 }
 
+void Worm2DSRm::applyScheduledFuncable(
+    int function_index, bool has_condval, int condval)
+{
+    Worm2Dbase::applyScheduledFuncable(function_index, has_condval, condval);
+    if (w2dsr_ptr == nullptr) return;
+
+    // Start from the configured gains so a previously disabled gain can recover.
+    json transformed = BPitsJson;
+    recursive_applyFuncablev2(transformed, itsEf);
+    Worm2DSRb::setParsFromJson(transformed);
+}
+
 void Worm2DSRE::applyScheduledFuncable(
     const int function_index, const bool has_condval, const int condval)
 {
