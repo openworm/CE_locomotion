@@ -5,7 +5,7 @@ from . import helper_funcs as hf
 import matplotlib as mpl
 import os
 
-import neuromlLocal.utils as utils
+import worm2d.neuroml.utils as utils
 
 
 def make_fig(
