@@ -3050,8 +3050,7 @@ def _wcon_perimeter_from_midline(x_positions, y_positions, minor_radius=0.04):
             * abs(
                 np.sin(
                     np.arccos(
-                        (index - segment_count / 2.0)
-                        / (segment_count / 2.0 + 0.2)
+                        (index - segment_count / 2.0) / (segment_count / 2.0 + 0.2)
                     )
                 )
             )
@@ -3132,9 +3131,7 @@ def display_wcon_animation(
         y_positions,
         stored_perimeter_x,
         stored_perimeter_y,
-    ) = _wcon_records_for_file(
-        wcon_file, worm_id, include_perimeter=True
-    )
+    ) = _wcon_records_for_file(wcon_file, worm_id, include_perimeter=True)
     if show_body_outline:
         if use_wcon_perimeter and stored_perimeter_x is not None:
             perimeter_x = stored_perimeter_x
@@ -3160,12 +3157,12 @@ def display_wcon_animation(
     y_margin = y_span * axis_padding
 
     figure, axis = plt.subplots(figsize=tuple(figure_size))
-    outline_line, = axis.plot(
+    (outline_line,) = axis.plot(
         [], [], color=outline_color, linewidth=outline_line_width
     )
-    body_line, = axis.plot([], [], color="black", linewidth=line_width)
-    head_marker, = axis.plot([], [], "o", color="tab:green", markersize=marker_size)
-    trail_line, = axis.plot(
+    (body_line,) = axis.plot([], [], color="black", linewidth=line_width)
+    (head_marker,) = axis.plot([], [], "o", color="tab:green", markersize=marker_size)
+    (trail_line,) = axis.plot(
         [], [], color="0.65", linewidth=max(0.75, line_width * 0.5)
     )
     time_label = axis.text(
@@ -3215,9 +3212,7 @@ def display_wcon_animation(
         blit=True,
         repeat=repeat,
     )
-    html = HTML(
-        animation.to_jshtml(default_mode="loop" if repeat else "once")
-    )
+    html = HTML(animation.to_jshtml(default_mode="loop" if repeat else "once"))
     plt.close(figure)
     if show:
         display(html)
