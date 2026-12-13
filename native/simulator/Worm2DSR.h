@@ -22,32 +22,6 @@ void setParsFromJson(const json & j);
 void addParsToJson(json & j);
 };
 
-class Worm2DSRm : public Worm2Dm, public Worm2DSRb
-{
-public:
-//Worm2DSRm(json & j, shared_ptr<const CmdArgs> cmd);
-Worm2DSRm(const json & j, shared_ptr<const CmdArgs> cmd);
-Worm2DSRm(const string & jsonfilename_, shared_ptr<const CmdArgs> cmd);
-
-//void setWormPars(shared_ptr<const CmdArgs> cmd){Worm2Dm::setWormPars(cmd);}
-
-void addParsToJson(json & j);
-void writeAct();
-protected:
-
-//Worm2DSRm(wormIzqParams par1_, NSForW2D * n_ptr_, shared_ptr<SR> w2dsr_ptr_);
-//shared_ptr<SR> w2dsr_ptr = nullptr;
-void Step1();
-void applyScheduledFuncable(
-    int function_index, bool has_condval, int condval) override;
-const string getModelName() {return "W2DSRm";}
-//vector<doubIntParamsHead> getWormParams();
-//static shared_ptr<SR> getSR(json & j);
-//static NSForW2D * getNS(shared_ptr<const CmdArgs> cmd);
-//static wormIzqParams getIzqPars(json & j);
-};
-
-
 class Worm2DSR :  public Worm2D, public Worm2DSRb
 {
 public:
@@ -252,6 +226,25 @@ const EnvironmentPars & getEnvironment(const string & name) const;
 //double presentAvgCon, pastAvgCon;
 
 //int timer;
+};
+
+
+class Worm2DSRm : public Worm2Dm, public Worm2DSRb, private Sensor
+{
+public:
+    Worm2DSRm(const json & j, shared_ptr<const CmdArgs> cmd);
+    Worm2DSRm(const string & jsonfilename_, shared_ptr<const CmdArgs> cmd);
+
+    void addParsToJson(json & j) override;
+    void writeAct() override;
+    void initForSimulation(RandomState & rs) override;
+
+protected:
+    void Step1() override;
+    void assignExternalInput() override;
+    void applyScheduledFuncable(
+        int function_index, bool has_condval, int condval) override;
+    const string getModelName() override {return "W2DSRm";}
 };
 
 

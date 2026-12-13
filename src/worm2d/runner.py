@@ -105,6 +105,7 @@ DEFAULTS = {
     "overwrite": False,
     "doNML": None,
     "doMuscSim": None,
+    "nml_muscle_step": "native",
     "doRandInit": None,
     "crandSeed": None,
     "inputFolderName": None,
@@ -745,6 +746,8 @@ def _can_copy_previous_evolution_files(input_folder, output_folder):
 def run(a=None, **kwargs):
     a = build_namespace(DEFAULTS, a, **kwargs)
     a = normalize_run_argument_aliases(a)
+    if a.nml_muscle_step not in ("native", "cpp"):
+        raise ValueError("nml_muscle_step must be 'native' or 'cpp'")
     if hasattr(a, "rand_seed"):
         if "rand_seed" in a._provided_args or a.RandSeed is None:
             a.RandSeed = a.rand_seed
@@ -1434,6 +1437,7 @@ def run(a=None, **kwargs):
         if do_nml:
             nml_workdir = a.inputFolderName or a.outputFolderName
             _configure_nml_environment(env, nml_workdir)
+            env["WORM2D_NML_MUSCLE_STEP"] = a.nml_muscle_step
         result = subprocess.run(cmd, capture_output=True, text=True, env=env)
         if result.stdout:
             print(result.stdout)

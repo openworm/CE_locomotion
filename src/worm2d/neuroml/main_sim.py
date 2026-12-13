@@ -67,6 +67,8 @@ class Worm2DNRNSimulation:
         self.dt_seconds = 0.005
         self.output_time = 0.0
         self.osc_params = {}
+        self.cpp_muscles = []
+        self.muscle_sources = []
         print("Worm2DNRNSimulation init called")
         return
 
@@ -91,6 +93,8 @@ class Worm2DNRNSimulation:
         self.NSIds = cellIdDict["Nervous System"]
         self.VMIds = cellIdDict.get("Ventral Muscles")
         self.DMIds = cellIdDict.get("Dorsal Muscles")
+        if os.environ.get("WORM2D_NML_MUSCLE_STEP") == "cpp":
+            self._set_up_cpp_muscles(current)
         self.osc_params = self._load_oscillator_params()
         # print(self.DMIds)
         # sys.exit()
@@ -207,6 +211,53 @@ class Worm2DNRNSimulation:
             "Initialised Worm2DNRNSimulation of length %s ms and dt = %s ms..."
             % (self.tstop, dt)
         )
+
+    def _set_up_cpp_muscles(self, directory):
+        muscle_ids = (self.DMIds or []) + (self.VMIds or [])
+        if not muscle_ids:
+            return
+
+        def get_cell(entry):
+            return getattr(self.h, entry["NRN pop name"])[entry["Ind"]]
+
+        source_indices = {
+            entry["CellId"]: index for index, entry in enumerate(self.NSIds)
+        }
+        self.muscle_sources = [get_cell(entry) for entry in self.NSIds]
+        inputs = {entry["CellId"]: [] for entry in muscle_ids}
+        network = ET.parse(os.path.join(directory, "Worm2D.net.nml"))
+        for connection in network.iterfind(".//{*}continuousConnectionInstanceW"):
+            target = connection.attrib["postCell"]
+            if target in inputs:
+                inputs[target].append(
+                    (
+                        source_indices[connection.attrib["preCell"]],
+                        float(connection.attrib["weight"]),
+                    )
+                )
+
+        lems = ET.parse(os.path.join(directory, "LEMS_Worm2D.xml"))
+        records = {
+            column.attrib["quantity"]: getattr(
+                self.h, f"v_{column.attrib['id']}_{output.attrib['id']}"
+            )
+            for output in lems.iter("OutputFile")
+            if output.attrib["fileName"]
+            in {"Worm2D.states_DM.dat", "Worm2D.states_VM.dat"}
+            for column in output.findall("OutputColumn")
+        }
+        for entry in muscle_ids:
+            cell_id = entry["CellId"]
+            cell = get_cell(entry)
+            self.cpp_muscles.append(
+                (
+                    cell,
+                    cell.get_segment(),
+                    inputs[cell_id],
+                    records[cell_id.removeprefix("../") + "/state"],
+                )
+            )
+        print_("Using the Worm2D forward-Euler muscle step.")
 
     def set_neuron_input(self, i, weight):
         pop_name, nn = self.get_pop_number(i)
@@ -442,10 +493,28 @@ class Worm2DNRNSimulation:
         return values
 
     def run(self, skip_to_time=-1):
+        previous_muscles = [cell.state for cell, _, _, _ in self.cpp_muscles]
+        if self.cpp_muscles and not self.ns.initialized:
+            previous_muscles = [cell.state0 for cell, _, _, _ in self.cpp_muscles]
         self.ns.advance()
         # NEURON updates some generated exposure variables in BREAKPOINT before
         # the state advance. Refresh them here so C++ reads post-step values.
         self.h.fcurrent()
+        if self.cpp_muscles:
+            # Match C++ by using the new neuron outputs with the old muscle state.
+            outputs = [cell.output for cell in self.muscle_sources]
+            for previous, (cell, segment, inputs, record) in zip(
+                previous_muscles, self.cpp_muscles
+            ):
+                drive = sum(weight * outputs[index] for index, weight in inputs)
+                state = previous + (1000.0 * self.dt_seconds / cell.tau) * (
+                    drive - previous
+                )
+                segment.v = state * cell.MVOLT
+                cell.state = state
+                cell.output = state
+                # Replace the sample taken by NEURON before the split update.
+                record[record.size() - 1] = state
         self.output_time += self.dt_seconds
 
     def save_results(self):
