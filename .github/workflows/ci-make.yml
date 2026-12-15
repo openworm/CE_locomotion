@@ -47,7 +47,7 @@ jobs:
       run: python -m pip install ruff==0.16.0 OSBModelValidation
 
     - name: Lint Python package
-      run: ruff check src/worm2d run_main.py helper_funcs.py load_data.py W2Djson_utils.py F2_fig_behavior.py
+      run: ruff check src/worm2d 
 
     - name: Build and install worm2d package (with C++ binaries)
       env:

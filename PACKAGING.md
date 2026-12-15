@@ -16,7 +16,6 @@ and reproducibility tests.
 - `legacy/co/`: chemotaxis/orientation model and its own `main` executable.
 - `legacy/net21/`: 2021 network model and its own `main` executable.
 - `src/worm2d/neuroml/`: optional Python NeuroML integration (`worm2d.neuroml`).
-- `F2_fig_behavior.py`: behavior plotting used by retained simulation runs.
 - `test_all.sh`: the selected `main_osc` and legacy regression suite.
 
 The source distribution includes only the selected OMV tests, these four
