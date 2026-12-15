@@ -36,7 +36,7 @@ Omit `my-workspace` to copy the notebook and example model into the current
 directory. The command does not overwrite either file. From a source checkout,
 use `python -m pip install '.[notebooks]'` instead.
 
-Run sections 1–5 for a short simulation with the bundled W2D18 example. In
+Run sections 1–4 for a short simulation with the bundled W2D18 example. In
 section 2, change `input_directory` to use your own W2DSR configuration. The
 notebook preserves a baseline copy and writes edits and results to named run
 folders. It does not require the LLM factory. Install `worm2d[neuroml]` in the
