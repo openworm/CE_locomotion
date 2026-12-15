@@ -19,7 +19,10 @@
 //worm2d21 -> worm21 (cc musc + cc nn + musc connections)
 
 
-const string W2D_VERSION = "v0.1.0";
+#ifndef W2D_VERSION_STR
+#define W2D_VERSION_STR "unknown"
+#endif
+const string W2D_VERSION = W2D_VERSION_STR;
 
 //class SRCE;
 
