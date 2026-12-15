@@ -20,6 +20,28 @@ For editable Python development:
 python -m pip install --editable .
 ```
 
+## Jupyter Workspace
+
+Install the notebook dependencies and copy the workspace into a directory
+where you want to keep your experiments:
+
+```bash
+python -m pip install 'worm2d[notebooks]'
+worm2d notebook my-workspace
+cd my-workspace
+jupyter notebook Worm2D_User_Workspace.ipynb
+```
+
+Omit `my-workspace` to copy the notebook and example model into the current
+directory. The command does not overwrite either file. From a source checkout,
+use `python -m pip install '.[notebooks]'` instead.
+
+Run sections 1–5 for a short simulation with the bundled W2D18 example. In
+section 2, change `input_directory` to use your own W2DSR configuration. The
+notebook preserves a baseline copy and writes edits and results to named run
+folders. It does not require the LLM factory. Install `worm2d[neuroml]` in the
+same environment to use the optional NeuroML cell.
+
 ## Python API
 
 ```python

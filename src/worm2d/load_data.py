@@ -4222,27 +4222,34 @@ def plot_cell_connections(
 
 
 def plot_json_structure(
-    output_folder,
+    output_folder=None,
     save_png=False,
     filename="JsonStructure.png",
     text_scale=1.0,
+    *,
+    json_data=None,
 ):
     """Return a schematic figure of the main connected JSON model objects.
 
     text_scale multiplies the automatically fitted in-box text size.
+    If json_data is provided, use it instead of reading the model from disk.
     """
     from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 
     if text_scale <= 0:
         raise ValueError("text_scale must be positive")
 
-    worm_file = os.path.join(output_folder, "worm_data_worm.json")
-    if not os.path.isfile(worm_file):
-        raise FileNotFoundError(
-            "Could not find worm_data_worm.json in {}".format(output_folder)
-        )
+    if json_data is None:
+        if output_folder is None:
+            raise ValueError("Provide output_folder or json_data")
+        worm_file = os.path.join(output_folder, "worm_data_worm.json")
+        if not os.path.isfile(worm_file):
+            raise FileNotFoundError(
+                "Could not find worm_data_worm.json in {}".format(output_folder)
+            )
+        json_data = utils.getJsonFile(worm_file)
 
-    network_json_data = utils.getJsonFile(worm_file)
+    network_json_data = json_data
     nervous_system = network_json_data.get("nervous_system")
     if not isinstance(nervous_system, dict):
         raise KeyError("JSON does not contain a 'nervous_system' object")
@@ -4823,7 +4830,7 @@ def plot_json_structure(
 
     if save_png:
         fig.savefig(
-            os.path.join(output_folder, filename),
+            os.path.join(output_folder or ".", filename),
             bbox_inches="tight",
             pad_inches=0.02,
             dpi=300,
