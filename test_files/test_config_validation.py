@@ -149,6 +149,35 @@ class ConfigurationValidationTests(unittest.TestCase):
         }
         self.assert_validation_error(config, "unknown cell 'missing_cell'")
 
+    def test_prescribed_connectivity_requires_explicit_activation_flag(self):
+        config = minimal_config()
+        config["vnc_nmj"] = {
+            "dorsal_conns": {
+                "A": {"cell_ind": 1, "weight": {"value": 1.0}}
+            },
+            "ventral_conns": {
+                "A": {"cell_ind": 1, "weight": {"value": 1.0}}
+            },
+        }
+        self.assert_validation_error(config, "set_from_this.*is required")
+
+    def test_prescribed_connectivity_cell_index_must_match_stem(self):
+        config = minimal_config()
+        config["nervous_system"]["cell_names"]["value"].append("B_0")
+        config["nervous_system"]["cells"]["B_0"] = copy.deepcopy(
+            config["nervous_system"]["cells"]["A_0"]
+        )
+        config["vnc_nmj"] = {
+            "set_from_this": {"value": True},
+            "dorsal_conns": {
+                "A": {"cell_ind": 2, "weight": {"value": 1.0}}
+            },
+            "ventral_conns": {
+                "A": {"cell_ind": 1, "weight": {"value": 1.0}}
+            },
+        }
+        self.assert_validation_error(config, "points to cell 'B_0', not stem 'A'")
+
     def test_invalid_mfunc_is_rejected(self):
         config = minimal_config()
         parameter = config["nervous_system"]["cells"]["A_0"]["bias"]

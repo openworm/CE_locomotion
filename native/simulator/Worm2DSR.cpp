@@ -198,7 +198,7 @@ Worm2DSRm::Worm2DSRm(const string & jsonfilename_, shared_ptr<const CmdArgs> cmd
 Worm2DSRm(getJsonFromFile(jsonfilename_), cmd){}
 
 Worm2DSRm::Worm2DSRm(const json & j, shared_ptr<const CmdArgs> cmd):Worm2Dm(getIzqPars(j),
-  getNS(cmd, j), 0, cmd, j),Worm2DSRb(getSR(j,this))//,baseParameters(j,cmd)
+  getNS(cmd, j), 0, cmd, j), Worm2DSRb(getSR(j, this)), Sensor(j, *this)
 {
   const json & js1 = BPitsJson;
 
@@ -268,8 +268,8 @@ void Worm2DSRm::addParsToJson(json & j)
 {
   j = BPitsJson;
   Worm2Dm::addParsToJson(j);
- Worm2DSRb::addParsToJson(j);
-  
+  Worm2DSRb::addParsToJson(j);
+  Sensor::addParsToJson(j);
 }
 
 
@@ -413,6 +413,20 @@ void Worm2DSR::Step1()
 
 }
 
+void Worm2DSRm::initForSimulation(RandomState & rs)
+{
+    Worm2Dm::initForSimulation(rs);
+    if (spvec.empty()) return;
+
+    Sensor::ResetAgentsBody();
+    Sensor::InitializeSensors(rs);
+}
+
+void Worm2DSRm::assignExternalInput()
+{
+    Sensor::assignExternalInput(externalInputs);
+}
+
 void Worm2DSRm::Step1()
 {
   
@@ -430,11 +444,8 @@ void Worm2DSRm::Step1()
 
   n_ptr->EulerStep(settedStepSize);
   
-  //setMuscleInput();
-
-
   setBodyInput();
-  
+  Sensor::UpdateChemCon();
 }
 
 vector<doubIntParamsHead> Worm2DSRb::getWormParams(){
@@ -1585,6 +1596,18 @@ void Worm2DSRE::applyFuncables(json & j1_)
 
 //recursive_applyFuncable(j1_, itsEf);
 recursive_applyFuncablev2(j1_, itsEf);
+}
+
+void Worm2DSRm::applyScheduledFuncable(
+    int function_index, bool has_condval, int condval)
+{
+    Worm2Dbase::applyScheduledFuncable(function_index, has_condval, condval);
+    if (w2dsr_ptr == nullptr) return;
+
+    // Start from the configured gains so a previously disabled gain can recover.
+    json transformed = BPitsJson;
+    recursive_applyFuncablev2(transformed, itsEf);
+    Worm2DSRb::setParsFromJson(transformed);
 }
 
 void Worm2DSRE::applyScheduledFuncable(

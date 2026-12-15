@@ -464,7 +464,7 @@ void Worm2Dosc::setParsFromPheno(const TVector<double> &phen)
     //pars1->NMJweight = phen(4);
     //pars1.dbunit = 6;
     //pars1.vbunit = 30;
-    cout << "Worm2Dosc::setParsFromPheno" << endl;
+    //cout << "Worm2Dosc::setParsFromPheno" << endl;
     construct(phen);
    
 }
@@ -599,7 +599,7 @@ void Worm2Dosc::setPhenoNames(){
 void Worm2Dosc::GenPhenMapping(const TVector<double> &gen, TVector<double> &phen)
 {
     
-    cout << "w2dosc GenPhenMapping 1" << endl;
+    //cout << "w2dosc GenPhenMapping 1" << endl;
     //assert(0);
     const double NMJweight_top = 10;
     const double freq_lo = 0.01;
@@ -618,7 +618,7 @@ void Worm2Dosc::GenPhenMapping(const TVector<double> &gen, TVector<double> &phen
     //weight
     i++;
     phen(i) = MapSearchParameter(gen(i), 0, NMJweight_top);
-   cout << "w2dosc GenPhenMapping 2" << endl;
+   // cout << "w2dosc GenPhenMapping 2" << endl;
 
 }
 

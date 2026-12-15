@@ -15,7 +15,7 @@ and reproducibility tests.
 - `legacy/rs18/`: 2018 model and its own `main` executable.
 - `legacy/co/`: chemotaxis/orientation model and its own `main` executable.
 - `legacy/net21/`: 2021 network model and its own `main` executable.
-- `neuromlLocal/`: optional Python NeuroML integration.
+- `src/worm2d/neuroml/`: optional Python NeuroML integration (`worm2d.neuroml`).
 - `F2_fig_behavior.py`: behavior plotting used by retained simulation runs.
 - `test_all.sh`: the selected `main_osc` and legacy regression suite.
 

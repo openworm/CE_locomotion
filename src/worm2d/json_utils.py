@@ -1,5 +1,5 @@
 from . import helper_funcs as hf
-import neuromlLocal.utils as utils
+from .neuroml import utils
 import json
 import pathlib
 
