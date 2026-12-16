@@ -11,13 +11,15 @@ if [[ ${OSTYPE:-} == darwin* ]]; then
     omv_args+=(--exit-zero)
 fi
 
-ruff format src/worm2d tests/*.py
-ruff check src/worm2d tests/*.py
+ruff format src/worm2d tests/*.py test_files
+ruff check src/worm2d tests/*.py test_files
 
 rm -rf build
 
 pip install .[all] -v
 
+# Python unit tests (run against the package installed above)
+python -m pytest test_files -v
 
 if [[ $quick_test -eq 1 ]]; then
     exit 0
