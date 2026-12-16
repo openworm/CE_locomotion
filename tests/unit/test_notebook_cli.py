@@ -18,6 +18,7 @@ from worm2d.helper_funcs import (
         ([], "Worm2D_User_Workspace.ipynb", "w2d18"),
         (["--hello-world"], "Worm2D_Hello_World.ipynb", "w2d18"),
         (["--w2d18-swing"], "Worm2D_Hello_World_Swing.ipynb", "w2d18_2"),
+        (["--w2d21"], "Worm2D_Hello_World_W2D21.ipynb", "w2d21"),
     ],
 )
 def test_notebook_command_exports_clean_starter(

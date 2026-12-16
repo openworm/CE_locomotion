@@ -23,6 +23,11 @@ def _copy_notebook(argv):
         action="store_true",
         help="Copy the W2D18 head circuit and salt-sensor optimization example.",
     )
+    examples.add_argument(
+        "--w2d21",
+        action="store_true",
+        help="Copy the W2D21 circuit and muscle-to-body optimization example.",
+    )
     parser.add_argument("directory", type=Path, nargs="?", default=Path.cwd())
     args = parser.parse_args(argv)
     directory = args.directory.expanduser()
@@ -31,10 +36,15 @@ def _copy_notebook(argv):
         if args.hello_world
         else "Worm2D_User_Workspace.ipynb"
     )
+    model_name = "w2d18"
     if args.w2d18_swing:
         notebook = "Worm2D_Hello_World_Swing.ipynb"
+        model_name = "w2d18_2"
+    elif args.w2d21:
+        notebook = "Worm2D_Hello_World_W2D21.ipynb"
+        model_name = "w2d21"
     package = files("worm2d")
-    model = package.joinpath("models", "w2d18_2" if args.w2d18_swing else "w2d18")
+    model = package.joinpath("models", model_name)
     model_files = ["worm_data_worm.json"]
     if args.w2d18_swing:
         model_files.append("fitness.dat")

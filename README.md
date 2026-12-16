@@ -60,6 +60,11 @@ It simulates the bundled `w2d18_2` model, shows the head circuit, adds a salt
 sensor using the Python helpers, and runs a 30-generation EvoCO2 optimization
 followed by an 800-second simulation. No LLM or recipe is needed.
 
+For the W2D21 example, run `worm2d notebook --w2d21 my-w2d21` and open
+`Worm2D_Hello_World_W2D21.ipynb` in that directory. It runs the baseline model,
+recreates the AS_1 electrical and muscle-to-body edits, and runs a 20-generation
+Evo21 optimization. It includes a sweep of the shared AS-cell bias.
+
 ## Python API
 
 ```python
