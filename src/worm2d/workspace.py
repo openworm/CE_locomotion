@@ -79,6 +79,61 @@ def show_wconviewer_video(
         display(Video(filename=str(video), embed=True))
 
 
+def show_wconviewer_interactive(
+    wcon_file,
+    *,
+    start_time=None,
+    end_time=None,
+    zoom_to_worm=False,
+    show_head=True,
+    start_play=False,
+):
+    """Display WCONViewer's live controls using Jupyter's widget backend."""
+    from IPython import get_ipython
+    from IPython.display import display
+
+    wcon_file = Path(wcon_file)
+    if not wcon_file.is_file():
+        raise FileNotFoundError(f"No WCON recording at {wcon_file}")
+    if find_spec("wconviewer") is None or find_spec("ipympl") is None:
+        raise ModuleNotFoundError(
+            "Install the viewer and widget backend in this kernel: "
+            "%pip install WCONViewer ipympl"
+        )
+    shell = get_ipython()
+    if shell is None or getattr(shell, "kernel", None) is None:
+        raise RuntimeError("The interactive WCON viewer requires a Jupyter kernel.")
+    shell.run_line_magic("matplotlib", "widget")
+
+    from wconviewer.Player import Player
+    from wconviewer.WormView import WormView
+
+    with plt.ioff():
+        view = WormView(show_head=show_head, zoom_to_worm=zoom_to_worm)
+        figure, _ = view.get_plot(
+            str(wcon_file), start_time=start_time, end_time=end_time
+        )
+        player = Player(
+            figure,
+            view.update,
+            maxi=len(view.wcon.times) - 1,
+            times=list(view.wcon.times),
+            t_units=view.wcon.t_units_used,
+            grid_state=view.show_grid,
+            zoom_state=view.zoom_to_worm,
+            head_trace_state=view.show_head_trace,
+            mean_trace_state=view.show_mean_trace,
+            on_toggle_grid=view.set_show_grid,
+            on_toggle_zoom=view.set_zoom_to_worm,
+            on_toggle_head_trace=view.set_show_head_trace,
+            on_toggle_mean_trace=view.set_show_mean_trace,
+            start_play=start_play,
+        )
+        view.update(0)
+    display(figure.canvas)
+    return player
+
+
 def prepare_workspace(
     *, model_name, input_directory, output_directory, input_json_filename
 ):
