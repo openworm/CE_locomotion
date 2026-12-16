@@ -1,25 +1,49 @@
 import json
 import sys
+from importlib.resources import files
 
 import pytest
 
 from worm2d import cli, workspace
-from worm2d.helper_funcs import get_worm_json, set_cell_parameter, validate_w2dsr_json_file
+from worm2d.helper_funcs import (
+    get_worm_json,
+    set_cell_parameter,
+    validate_w2dsr_json_file,
+)
 
 
-def test_notebook_command_exports_clean_starter(tmp_path, monkeypatch):
+@pytest.mark.parametrize(
+    ("flags", "filename", "model_name"),
+    [
+        ([], "Worm2D_User_Workspace.ipynb", "w2d18"),
+        (["--hello-world"], "Worm2D_Hello_World.ipynb", "w2d18"),
+        (["--w2d18-swing"], "Worm2D_Hello_World_Swing.ipynb", "w2d18_2"),
+    ],
+)
+def test_notebook_command_exports_clean_starter(
+    tmp_path, monkeypatch, flags, filename, model_name
+):
     workspace = tmp_path / "workspace"
-    monkeypatch.setattr(sys, "argv", ["worm2d", "notebook", str(workspace)])
+    monkeypatch.setattr(sys, "argv", ["worm2d", "notebook", *flags, str(workspace)])
     cli.main()
 
-    notebook = json.loads((workspace / "Worm2D_User_Workspace.ipynb").read_text())
+    notebook = json.loads((workspace / filename).read_text())
     assert notebook["nbformat"] == 4
     for cell in notebook["cells"]:
         if cell["cell_type"] == "code":
             assert cell["outputs"] == []
             assert cell["execution_count"] is None
             compile("".join(cell["source"]), cell["id"], "exec")
-    validate_w2dsr_json_file(workspace / "example_model" / "worm_data_worm.json")
+    model = workspace / "example_model" / "worm_data_worm.json"
+    bundled = files("worm2d").joinpath("models", model_name)
+    assert model.read_bytes() == bundled.joinpath(model.name).read_bytes()
+    validate_w2dsr_json_file(model)
+    fitness = model.with_name("fitness.dat")
+    if model_name == "w2d18_2":
+        assert fitness.read_bytes() == bundled.joinpath(fitness.name).read_bytes()
+    else:
+        assert not fitness.exists()
+    assert not model.with_name("search.cpt").exists()
 
 
 @pytest.mark.parametrize(
@@ -69,3 +93,14 @@ def test_workspace_stages_edits_without_changing_resume_input(tmp_path, monkeypa
     assert calls[-1]["simduration"] == 5
     assert get_worm_json(branch) == edited
     assert (baseline / "worm_data_worm.json").read_bytes() == original
+
+
+def test_workspace_plots_fitness_without_parameter_history(tmp_path, monkeypatch):
+    (tmp_path / "fitness.dat").write_text("10 0.8 0.4 0.1\n11 0.9 0.5 0.1\n")
+    shown = []
+    monkeypatch.setattr(workspace, "show_saved_figure", shown.append)
+
+    workspace.plot_evolution_history(tmp_path, generation_range=(10, 11))
+
+    assert shown == [tmp_path / "EvoHist_fitness.png"]
+    assert shown[0].stat().st_size > 0

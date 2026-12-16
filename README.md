@@ -42,6 +42,24 @@ notebook preserves a baseline copy and writes edits and results to named run
 folders. It does not require the LLM factory. Install `worm2d[neuroml]` in the
 same environment to use the optional NeuroML cell.
 
+For a single simulation with no model editing, export the Hello World notebook:
+
+```bash
+worm2d notebook --hello-world my-hello-world
+cd my-hello-world
+jupyter notebook Worm2D_Hello_World.ipynb
+```
+
+Run its one code cell to simulate the bundled W2D18 configuration. Both export
+commands use the same packaged starter model in `src/worm2d/models/w2d18/`
+and copy it into `example_model/` alongside the notebook.
+
+For a worked optimization example, run `worm2d notebook --w2d18-swing
+my-w2d18-swing` and open `Worm2D_Hello_World_Swing.ipynb` in that directory.
+It simulates the bundled `w2d18_2` model, shows the head circuit, adds a salt
+sensor using the Python helpers, and runs a 30-generation EvoCO2 optimization
+followed by an 800-second simulation. No LLM or recipe is needed.
+
 ## Python API
 
 ```python
