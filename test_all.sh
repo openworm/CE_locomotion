@@ -11,23 +11,15 @@ if [[ ${OSTYPE:-} == darwin* ]]; then
     omv_args+=(--exit-zero)
 fi
 
+ruff format src/worm2d tests/*.py test_files
+ruff check src/worm2d tests/*.py test_files
+
 rm -rf build
 
-# Build the JSON-configurable simulator and the four isolated legacy models.
-make -C Worm2D clean
-make -C Worm2D -j4 main_osc
-make -C legacy/example clean
-make -C legacy/example -j4 main
-make -C legacy/rs18 clean
-make -C legacy/rs18 -j4 main
-make -C legacy/co clean
-make -C legacy/co -j4 main
-make -C legacy/net21 clean
-make -C legacy/net21 -j4 main
+pip install .[all] -v
 
-ruff format src/worm2d *.py tests/*.py
-
-ruff check src/worm2d *.py tests/*.py
+# Python unit tests (run against the package installed above)
+python -m pytest test_files -v
 
 if [[ $quick_test -eq 1 ]]; then
     exit 0

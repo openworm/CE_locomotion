@@ -35,6 +35,7 @@ set(WORM2D_SOURCES
 add_executable(main_osc ${WORM2D_SOURCES})
 target_compile_features(main_osc PRIVATE cxx_std_17)
 target_compile_options(main_osc PRIVATE -Wall)
+target_compile_definitions(main_osc PRIVATE W2D_VERSION_STR="v${PROJECT_VERSION}")
 target_include_directories(
     main_osc
     PRIVATE

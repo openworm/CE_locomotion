@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import run_main
+from worm2d import runner as run_main
 
 
 class EvolutionGenerationFieldTests(unittest.TestCase):
@@ -39,18 +39,14 @@ class EvolutionGenerationFieldTests(unittest.TestCase):
 
 class EvolutionRunControlTests(unittest.TestCase):
     def _write_config(self, folder, **controls):
-        evolution = {
-            key: {"value": value} for key, value in controls.items()
-        }
+        evolution = {key: {"value": value} for key, value in controls.items()}
         path = Path(folder) / "worm_data_worm.json"
         path.write_text(json.dumps({"evolution": evolution}), encoding="utf-8")
         return path
 
     def test_do_evol_is_false_when_arguments_are_omitted(self):
         with tempfile.TemporaryDirectory() as folder:
-            self._write_config(
-                folder, doEvol=True, doCPT=False, contEvol=True
-            )
+            self._write_config(folder, doEvol=True, doCPT=False, contEvol=True)
             args = run_main.build_namespace(
                 run_main.DEFAULTS,
                 argparse.Namespace(inputFolderName=folder, outputFolderName="unused"),
@@ -79,9 +75,7 @@ class EvolutionRunControlTests(unittest.TestCase):
 
     def test_explicit_arguments_override_json_controls(self):
         with tempfile.TemporaryDirectory() as folder:
-            self._write_config(
-                folder, doEvol=True, doCPT=True, contEvol=True
-            )
+            self._write_config(folder, doEvol=True, doCPT=True, contEvol=True)
             args = run_main.build_namespace(
                 run_main.DEFAULTS,
                 inputFolderName=folder,
