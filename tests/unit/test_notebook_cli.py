@@ -18,6 +18,7 @@ from worm2d.helper_funcs import (
         ([], "Worm2D_User_Workspace.ipynb", "w2d18"),
         (["--hello-world"], "Worm2D_Hello_World.ipynb", "w2d18"),
         (["--w2d18-swing"], "Worm2D_Hello_World_Swing.ipynb", "w2d18_2"),
+        (["--w2d18-network"], "Worm2D_Hello_World_W2D18_Network.ipynb", "w2d18_2"),
         (["--w2d21"], "Worm2D_Hello_World_W2D21.ipynb", "w2d21"),
     ],
 )
@@ -40,7 +41,7 @@ def test_notebook_command_exports_clean_starter(
     assert model.read_bytes() == bundled.joinpath(model.name).read_bytes()
     validate_w2dsr_json_file(model)
     fitness = model.with_name("fitness.dat")
-    if model_name == "w2d18_2":
+    if "--w2d18-swing" in flags:
         assert fitness.read_bytes() == bundled.joinpath(fitness.name).read_bytes()
     else:
         assert not fitness.exists()

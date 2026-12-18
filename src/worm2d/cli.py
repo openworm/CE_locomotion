@@ -24,6 +24,11 @@ def _copy_notebook(argv):
         help="Copy the W2D18 head circuit and salt-sensor optimization example.",
     )
     examples.add_argument(
+        "--w2d18-network",
+        action="store_true",
+        help="Copy the three-stage W2D18 network editing example.",
+    )
+    examples.add_argument(
         "--w2d21",
         action="store_true",
         help="Copy the W2D21 circuit and muscle-to-body optimization example.",
@@ -39,6 +44,9 @@ def _copy_notebook(argv):
     model_name = "w2d18"
     if args.w2d18_swing:
         notebook = "Worm2D_Hello_World_Swing.ipynb"
+        model_name = "w2d18_2"
+    elif args.w2d18_network:
+        notebook = "Worm2D_Hello_World_W2D18_Network.ipynb"
         model_name = "w2d18_2"
     elif args.w2d21:
         notebook = "Worm2D_Hello_World_W2D21.ipynb"

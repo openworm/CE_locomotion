@@ -50,7 +50,8 @@ cd my-hello-world
 jupyter notebook Worm2D_Hello_World.ipynb
 ```
 
-Run its one code cell to simulate the bundled W2D18 configuration. Both export
+Run the first code cell to simulate the bundled W2D18 configuration, then
+the second to display its ExampleActivity figure. Both export
 commands use the same packaged starter model in `src/worm2d/models/w2d18/`
 and copy it into `example_model/` alongside the notebook.
 
@@ -59,6 +60,12 @@ my-w2d18-swing` and open `Worm2D_Hello_World_Swing.ipynb` in that directory.
 It simulates the bundled `w2d18_2` model, shows the head circuit, adds a salt
 sensor using the Python helpers, and runs a 30-generation EvoCO2 optimization
 followed by an 800-second simulation. No LLM or recipe is needed.
+
+For a three-stage network editing example, run
+`worm2d notebook --w2d18-network my-w2d18-network` and open
+`Worm2D_Hello_World_W2D18_Network.ipynb`. It compares the bundled W2D18 model
+before and after two sets of edits using 30-second simulations, activity
+traces, and circuit diagrams centered on DB_0.
 
 For the W2D21 example, run `worm2d notebook --w2d21 my-w2d21` and open
 `Worm2D_Hello_World_W2D21.ipynb` in that directory. It runs the baseline model,
