@@ -2,7 +2,7 @@ import copy
 import math
 import unittest
 
-import helper_funcs as hf
+from worm2d import helper_funcs as hf
 
 
 def minimal_config():
@@ -152,12 +152,8 @@ class ConfigurationValidationTests(unittest.TestCase):
     def test_prescribed_connectivity_requires_explicit_activation_flag(self):
         config = minimal_config()
         config["vnc_nmj"] = {
-            "dorsal_conns": {
-                "A": {"cell_ind": 1, "weight": {"value": 1.0}}
-            },
-            "ventral_conns": {
-                "A": {"cell_ind": 1, "weight": {"value": 1.0}}
-            },
+            "dorsal_conns": {"A": {"cell_ind": 1, "weight": {"value": 1.0}}},
+            "ventral_conns": {"A": {"cell_ind": 1, "weight": {"value": 1.0}}},
         }
         self.assert_validation_error(config, "set_from_this.*is required")
 
@@ -169,12 +165,8 @@ class ConfigurationValidationTests(unittest.TestCase):
         )
         config["vnc_nmj"] = {
             "set_from_this": {"value": True},
-            "dorsal_conns": {
-                "A": {"cell_ind": 2, "weight": {"value": 1.0}}
-            },
-            "ventral_conns": {
-                "A": {"cell_ind": 1, "weight": {"value": 1.0}}
-            },
+            "dorsal_conns": {"A": {"cell_ind": 2, "weight": {"value": 1.0}}},
+            "ventral_conns": {"A": {"cell_ind": 1, "weight": {"value": 1.0}}},
         }
         self.assert_validation_error(config, "points to cell 'B_0', not stem 'A'")
 

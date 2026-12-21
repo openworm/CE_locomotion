@@ -103,21 +103,21 @@ arm64
 /experiments/*/beha*
 /experiments/*/*.wcon
 
-/testruns/*/*/*.dat
-/testruns/*/*/*.json
-/testruns/*/*/Ev*.png
-/testruns/*/*/Fit*.png
-/testruns/*/*/Mot*.png
-/testruns/*/*/Or*.png
-/testruns/*/*/Wor*.png
-/testruns/*/*/LE*.png
-/testruns/*/*/beh*.*
-/testruns/*/*/*.mod
-/testruns/*/*/*.*ml
-/testruns/*/*/*.gv
-/testruns/*/*/*.cpt
-/testruns/*/*/*.wcon
-/testruns/*/*/x86_64
+/testruns/*/**/*.dat
+/testruns/*/**/*.json
+/testruns/*/**/Ev*.png
+/testruns/*/**/Fit*.png
+/testruns/*/**/Mot*.png
+/testruns/*/**/Or*.png
+/testruns/*/**/Wor*.png
+/testruns/*/**/LE*.png
+/testruns/*/**/beh*.*
+/testruns/*/**/*.mod
+/testruns/*/**/*.*ml
+/testruns/*/**/*.gv
+/testruns/*/**/*.cpt
+/testruns/*/**/*.wcon
+/testruns/*/**/x86_64
 /RoyalSociety2018/testRS18_2
 /docs
 

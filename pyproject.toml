@@ -4,7 +4,7 @@ build-backend = "scikit_build_core.build"
 
 [project]
 name = "worm2d"
-version = "0.3.2"
+version = "0.3.3"
 description = "Configurable neuromechanical models of C. elegans locomotion"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -28,7 +28,7 @@ worm2d = "worm2d.cli:main"
 [tool.scikit-build]
 cmake.build-type = "Release"
 minimum-version = "build-system.requires"
-build.tool-args = ["-j2"]
+build.tool-args = ["-j4"]
 wheel.packages = ["src/worm2d"]
 sdist.include = [
     "native/**",
@@ -44,11 +44,6 @@ sdist.include = [
     "src/worm2d/**",
     "CMakeLists.txt",
     "PACKAGING.md",
-    "/run_main.py",
-    "/helper_funcs.py",
-    "/load_data.py",
-    "/W2Djson_utils.py",
-    "/F2_fig_behavior.py",
     "/test_all.sh",
     "tests/testW2D18.py",
     "tests/testW2D18gen.py",
